@@ -1,0 +1,25 @@
+{
+  "name": "vault-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "description": "Vault multi-tenant ticketing platform - Infinito Academy Golden Reference Monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.4"
+  },
+  "engines": {
+    "node": ">=22.22.0",
+    "npm": ">=10.9.4"
+  }
+}
