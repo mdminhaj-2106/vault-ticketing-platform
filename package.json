@@ -15,7 +15,8 @@
     "format": "turbo run format",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:all": "./validate.sh",
+    "test:phase-1": "./scripts/validate-phase-1.sh",
+    "test:all": "./scripts/validate-all.sh",
     "clean": "turbo run clean && rm -rf node_modules"
   },
   "devDependencies": {

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+# Exit immediately if any command fails
+set -e
+
+# Define color codes for pretty output
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}====================================================${NC}"
+echo -e "${GREEN}🏁  Vault Global Validation Runner - All Phases${NC}"
+echo -e "${BLUE}====================================================${NC}"
+
+# Execute Phase 1
+./scripts/validate-phase-1.sh
+
+# Future phases can be integrated here:
+# ./scripts/validate-phase-2.sh
+# ./scripts/validate-phase-3.sh
+
+echo -e "\n${BLUE}====================================================${NC}"
+echo -e "${GREEN}🎉 SUCCESS: All phases and system gates successfully passed!${NC}"
+echo -e "${BLUE}====================================================${NC}"

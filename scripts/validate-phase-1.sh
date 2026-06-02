@@ -7,11 +7,10 @@ set -e
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
-RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 echo -e "${BLUE}====================================================${NC}"
-echo -e "${GREEN}🛡️  Vault Validation Runner - Phase 1 Core Layer${NC}"
+echo -e "${GREEN}🛡️  Vault Validation - Phase 1: Core Data Foundation${NC}"
 echo -e "${BLUE}====================================================${NC}"
 
 # 1. Spin up postgres and redis containers
@@ -37,11 +36,11 @@ npm run lint
 echo -e "\n${YELLOW}🧪 5. Executing NestJS Unit test suites...${NC}"
 npm run test --workspace=@vault/api
 
-# 6. Run sequential Integration and E2E specs
+# 6. Run sequential Integration and E2E specs for Phase 1
 echo -e "\n${YELLOW}🎯 6. Executing sequential Integration and E2E test suites...${NC}"
 DATABASE_URL="postgresql://vault_user:vault_secure_pass@localhost:5432/vault_test?schema=public" \
   npm run test:e2e --workspace=@vault/api -- --runInBand
 
 echo -e "\n${BLUE}====================================================${NC}"
-echo -e "${GREEN}✅ SUCCESS: All tests, schema validations, and gates passed!${NC}"
+echo -e "${GREEN}✅ SUCCESS: Phase 1 Data Foundation validations passed!${NC}"
 echo -e "${BLUE}====================================================${NC}"
