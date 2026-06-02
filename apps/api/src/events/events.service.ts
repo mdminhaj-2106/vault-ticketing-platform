@@ -3,6 +3,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { CreateEventDto } from './dto/create-event.dto';
+import { UpdateEventDto } from './dto/update-event.dto';
 
 @Injectable()
 export class EventsService {
@@ -106,5 +107,62 @@ export class EventsService {
     }
 
     return event;
+  }
+
+  async updateEvent(id: string, dto: UpdateEventDto) {
+    const { name, slug, date, venue, isOpen, category } = dto;
+
+    const event = await this.prisma.event.findUnique({
+      where: { id },
+    });
+    if (!event) {
+      throw new BadRequestException('EVENT_NOT_FOUND');
+    }
+
+    if (slug && slug !== event.slug) {
+      const existing = await this.prisma.event.findUnique({
+        where: { slug },
+      });
+      if (existing) {
+        throw new BadRequestException('EVENT_ALREADY_EXISTS');
+      }
+    }
+
+    return this.prisma.event.update({
+      where: { id },
+      data: {
+        name,
+        slug,
+        date: date ? new Date(date) : undefined,
+        venue,
+        isOpen,
+        category,
+      },
+      include: {
+        tiers: true,
+      },
+    });
+  }
+
+  async deleteEvent(id: string) {
+    const event = await this.prisma.event.findUnique({
+      where: { id },
+      include: { tiers: true },
+    });
+    if (!event) {
+      throw new BadRequestException('EVENT_NOT_FOUND');
+    }
+
+    const deletedEvent = await this.prisma.event.delete({
+      where: { id },
+    });
+
+    // Clean up Redis keys for all ticket tiers associated with this event
+    for (const tier of event.tiers) {
+      const key = `event:capacity:${tier.id}`;
+      await this.redis.getClient().del(key);
+    }
+
+    return deletedEvent;
   }
 }

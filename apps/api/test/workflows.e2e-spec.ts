@@ -15,6 +15,11 @@ describe('End-to-End Core Workflows (E2E Specs)', () => {
   let config: ConfigService;
 
   beforeAll(async () => {
+    const dbUrl = process.env.DATABASE_URL || '';
+    if (!dbUrl.includes('vault_test') && !dbUrl.includes('test')) {
+      throw new Error(`[CRITICAL] Aborted test to prevent wiping the non-test database: ${dbUrl}`);
+    }
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();

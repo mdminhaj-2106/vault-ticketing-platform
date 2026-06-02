@@ -14,6 +14,11 @@ describe('Checkout Concurrency Shield (Integration Specs)', () => {
   let tierId: string;
 
   beforeAll(async () => {
+    const dbUrl = process.env.DATABASE_URL || '';
+    if (!dbUrl.includes('vault_test') && !dbUrl.includes('test')) {
+      throw new Error(`[CRITICAL] Aborted test to prevent wiping the non-test database: ${dbUrl}`);
+    }
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
