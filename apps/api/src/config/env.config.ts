@@ -10,4 +10,6 @@ export const envSchema = Joi.object({
   RSA_PRIVATE_KEY: Joi.string().required(),
   RSA_PUBLIC_KEY: Joi.string().required(),
   JWT_SECRET: Joi.string().required(),
+  HTTPS_KEY_FILE: Joi.string().optional(),
+  HTTPS_CERT_FILE: Joi.string().optional(),
 });

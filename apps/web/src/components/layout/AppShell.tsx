@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -26,19 +26,37 @@ const NAV_ITEMS = [
   { href: '/scanner',   label: 'Gate Scanner',  Icon: ScanLine        },
 ];
 
+const SIDEBAR_COLLAPSE_QUERY = '(max-width: 1279px)';
+
+function subscribeToSidebarQuery(callback: () => void) {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+
+  const mediaQuery = window.matchMedia(SIDEBAR_COLLAPSE_QUERY);
+  mediaQuery.addEventListener('change', callback);
+  return () => mediaQuery.removeEventListener('change', callback);
+}
+
+function getSidebarQuerySnapshot() {
+  return typeof window !== 'undefined' && window.matchMedia(SIDEBAR_COLLAPSE_QUERY).matches;
+}
+
+function getServerSidebarQuerySnapshot() {
+  return false;
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router   = useRouter();
   const { user, logout } = useAuthStore();
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 1279px)');
-    if (mq.matches) setCollapsed(true);
-    const handler = (e: MediaQueryListEvent) => setCollapsed(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
+  const isNarrowViewport = useSyncExternalStore(
+    subscribeToSidebarQuery,
+    getSidebarQuerySnapshot,
+    getServerSidebarQuerySnapshot
+  );
+  const [isManuallyCollapsed, setManuallyCollapsed] = useState(false);
+  const collapsed = isNarrowViewport || isManuallyCollapsed;
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -59,7 +77,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <span className="sidebar-wordmark" aria-label="Vault">VAULT</span>
           <button
             className="sidebar-collapse-btn"
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={() => setManuallyCollapsed(!isManuallyCollapsed)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand' : 'Collapse'}
           >

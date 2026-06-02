@@ -8,18 +8,19 @@ This document is the single authoritative reference for getting Vault running en
 
 | Service | Port | Dev Access | Notes |
 |---|---|---|---|
-| NestJS API | `3000` | `http://localhost:3000` or LAN IP | API endpoint |
-| Next.js Web | `3001` | **`http://localhost:3001`** | Required for camera/scanner features |
+| NestJS API | `3000` | `https://localhost:3000` or HTTPS LAN IP | API endpoint |
+| Next.js Web | `3001` | **`https://localhost:3001`** or HTTPS LAN IP | Required for camera/scanner features |
 | PostgreSQL | `5432` | Docker internal | — |
 | Redis | `6379` | Docker internal | — |
 | MinIO Console | `9001` | `http://localhost:9001` | — |
 
 > [!IMPORTANT]
-> **Camera/Scanner Access**: Browser security policies require **`http://localhost:3001`** for camera access. Using the LAN IP (`192.168.31.x`) will fail with a "secure context" error.
+> **Camera/Scanner Access**: Browser security policies require a secure context for camera access. Use **`https://localhost:3001`** or **`https://<YOUR_LAN_IP>:3001`** with a trusted certificate.
 > 
-> - **Single-device development with camera**: Use `http://localhost:3001` ✅
-> - **Multi-device testing without camera**: Use `http://<YOUR_LAN_IP>:3001`; the scanner page also supports manual credential paste.
-> - **Multi-device with camera**: Serve the web app over HTTPS using a trusted local certificate or tunnel. Plain `http://192.168.x.x` cannot access the camera.
+> - **Single-device development with camera**: Use `https://localhost:3001`
+> - **Multi-device testing with camera**: Use `https://<YOUR_LAN_IP>:3001`
+> - **Internet testing with camera**: Use an HTTPS tunnel for both web and API, or proxy API traffic through the web origin.
+> - Plain `http://192.168.x.x` cannot access the camera.
 
 ---
 
@@ -33,6 +34,9 @@ node --version
 
 # Docker Desktop (running)
 docker --version
+
+# mkcert for trusted local HTTPS certificates
+brew install mkcert
 
 # k6 for load testing (optional)
 brew install k6
@@ -68,6 +72,16 @@ ipconfig getifaddr en0
 
 ## 3. Configure Environment
 
+Generate a trusted local certificate that covers both localhost and your LAN IP:
+
+```bash
+mkdir -p certs
+mkcert -install
+mkcert -key-file certs/localhost-key.pem -cert-file certs/localhost.pem localhost 127.0.0.1 ::1 192.168.31.137
+```
+
+Replace `192.168.31.137` with your actual LAN IP. The generated PEM files are ignored by Git.
+
 Copy the example environment file and populate it:
 
 ```bash
@@ -79,6 +93,8 @@ Open `.env` and set the following. The values below are production-ready for a *
 ```env
 # ── Core Services ──────────────────────────────────────────
 PORT=3000
+HTTPS_KEY_FILE="./certs/localhost-key.pem"
+HTTPS_CERT_FILE="./certs/localhost.pem"
 DATABASE_URL="postgresql://vault_user:vault_secure_pass@localhost:5432/vault?schema=public"
 REDIS_URL="redis://localhost:6379"
 
@@ -96,12 +112,12 @@ RSA_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n"
 
 # ── CRITICAL: LAN Network Target ────────────────────────────
 # Set this to YOUR LAN IP so the web client on all devices
-# knows how to reach the API. Port MUST be 3000 (the API port).
-NEXT_PUBLIC_API_URL="http://192.168.31.137:3000"
+# knows how to reach the HTTPS API. Port MUST be 3000 (the API port).
+NEXT_PUBLIC_API_URL="https://192.168.31.137:3000"
 ```
 
 > [!CAUTION]
-> `NEXT_PUBLIC_API_URL` must point to **port 3000** (the NestJS API), NOT `3001` (the Next.js web client).
+> `NEXT_PUBLIC_API_URL` must point to the **HTTPS API on port 3000**, NOT `3001` (the Next.js web client).
 > A common mistake is setting this to `:3001` — that will make every API call fail silently.>
 > In this monorepo, the frontend lives under `apps/web`, so local client-side env vars are loaded from `apps/web/.env.local`.
 > Create that file with `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_RAZORPAY_WEBHOOK_SECRET` if the app still falls back to `localhost`.
@@ -184,19 +200,21 @@ npx prisma db seed --schema=apps/api/prisma/schema.prisma
 ## 7. Start the Monorepo Dev Servers
 
 ```bash
-npm run dev
+npm run dev:https
 ```
 
 This starts **both** servers in parallel via Turborepo:
-- **NestJS API** → `http://0.0.0.0:3000`
-- **Next.js Web** → `http://0.0.0.0:3001`
+- **NestJS API** → `https://0.0.0.0:3000`
+- **Next.js Web** → `https://0.0.0.0:3001`
 
 Confirm both are live:
 
 ```bash
-curl -s http://localhost:3000/health     # Should return { "status": "ok" }
-curl -s -o /dev/null -w "%{http_code}" http://localhost:3001   # Should return 200
+curl --cacert certs/localhost.pem -s https://localhost:3000/health
+curl --cacert certs/localhost.pem -s -o /dev/null -w "%{http_code}" https://localhost:3001
 ```
+
+Use `npm run dev` only for non-camera HTTP debugging.
 
 ---
 
@@ -235,7 +253,7 @@ During database seeding, three standard accounts are created. All share the same
 
 ### Logging In
 
-Navigate to `http://<YOUR_LAN_IP>:3001/auth/login` on any device and use the credentials above.
+Navigate to `https://<YOUR_LAN_IP>:3001/auth/login` on any device and use the credentials above.
 
 ---
 
@@ -260,12 +278,12 @@ All routes are now reachable from the sidebar navigation. Use this as a **testin
 
 ## 11. Multi-Device Network Testing
 
-With `NEXT_PUBLIC_API_URL` set to your LAN IP in `.env` and both dev servers running:
+With `NEXT_PUBLIC_API_URL` set to your HTTPS LAN API in `.env` and both HTTPS dev servers running:
 
 ### Phones & Tablets
 Open Chrome or Safari on any device on the same Wi-Fi:
 ```
-http://192.168.31.137:3001
+https://192.168.31.137:3001
 ```
 
 ### Recommended Testing Scenarios
@@ -274,9 +292,26 @@ http://192.168.31.137:3001
 |---|---|
 | **Buyer Flow** | Open `/auth/register` → register → `/events` → pick event → `/checkout` → book ticket |
 | **Group Registration** | Login → `/events/:slug` → Create Group → copy invite token → second device joins via `/groups/join` |
-| **Scanner Flow** | Login as `scanner@vault.com` → `/scanner` → scan a QR credential on `localhost`/HTTPS, or paste the credential manually on LAN HTTP → verify GRANTED/DENIED |
-| **Offline Scanner** | Open `/scanner` on `localhost`/HTTPS → enable airplane mode → scan a ticket → re-enable Wi-Fi → confirm outbox syncs |
+| **Scanner Flow** | Login as `scanner@vault.com` → `/scanner` → scan a QR credential over HTTPS → verify GRANTED/DENIED |
+| **Offline Scanner** | Open `/scanner` over HTTPS → enable airplane mode → scan a ticket → re-enable Wi-Fi → confirm outbox syncs |
 | **Admin Dashboard** | Login as `admin@vault.com` → `/dashboard` → run checkout flow on another device → watch live feed update |
+
+### Internet HTTPS Testing
+
+For public testing outside your Wi-Fi, expose both services through HTTPS tunnels:
+
+```bash
+# Terminal 1: run Vault locally with HTTPS
+npm run dev:https
+
+# Terminal 2: expose the web app
+cloudflared tunnel --url https://localhost:3001
+
+# Terminal 3: expose the API
+cloudflared tunnel --url https://localhost:3000
+```
+
+Then set `NEXT_PUBLIC_API_URL` in `apps/web/.env.local` to the API tunnel URL and restart `npm run dev:https`. Do not serve the web app over HTTPS while calling an `http://` API URL; browsers block that as mixed content.
 
 ---
 
@@ -294,7 +329,7 @@ No real money. No Razorpay account needed. The checkout page automatically emula
 
 ## 13. HMR (Hot Module Reload) on LAN
 
-When accessing the web client from another device via `http://192.168.31.137:3001`, Next.js HMR is already configured to allow this.
+When accessing the web client from another device via `https://192.168.31.137:3001`, Next.js HMR is already configured to allow this.
 
 The `allowedDevOrigins` config in [`next.config.ts`](file:///Users/sufi_spryzen/Knowledge%20Base/Dev_Workspace/Projects/contributions/vault/apps/web/next.config.ts) whitelists the `192.168.31.0/24` subnet. If your LAN subnet is different (e.g. `192.168.1.x`), update it:
 
@@ -333,10 +368,10 @@ Simulate high-concurrency ticket purchase spikes to verify the multi-tier concur
 brew install k6
 
 # Run checkout burst (200 concurrent virtual users)
-API_URL="http://192.168.31.137:3000" k6 run tests/load/registration-burst.js
+API_URL="https://192.168.31.137:3000" k6 run tests/load/registration-burst.js
 
 # Run WebSocket concurrency test
-WS_URL="ws://192.168.31.137:3000" k6 run tests/load/socket-mock-client.js
+WS_URL="wss://192.168.31.137:3000" k6 run tests/load/socket-mock-client.js
 ```
 
 **Expected results:**
@@ -350,11 +385,11 @@ WS_URL="ws://192.168.31.137:3000" k6 run tests/load/socket-mock-client.js
 
 | Symptom | Likely Cause | Fix |
 |---|---|---|
-| API calls fail on mobile devices | `NEXT_PUBLIC_API_URL` wrong | Set to `http://<LAN_IP>:3000` in `.env`, restart web dev server |
+| API calls fail on mobile devices | `NEXT_PUBLIC_API_URL` wrong or mixed-content blocked | Set to `https://<LAN_IP>:3000` in `.env` and `apps/web/.env.local`, restart web dev server |
 | HMR WebSocket errors in browser console | `allowedDevOrigins` not matching | Update `next.config.ts` with your subnet, restart |
 | `relation "User" does not exist` | Migrations not run | `npx prisma migrate dev --schema=apps/api/prisma/schema.prisma` |
 | Redis capacity keys stale after re-seed | Redis not flushed | `docker exec vault_redis redis-cli FLUSHALL` |
 | Scanner shows wrong QR verification | RSA keys mismatch | Regenerate keypair (Section 4) and restart API |
 | Docker containers not starting | Docker Desktop not running | Open Docker Desktop, wait for engine to start |
 | `EADDRINUSE: port 3000 or 3001` | Server already running | `pkill -f "next dev" && pkill -f "nest start"` |
-| Camera not working on scanner page | Browser camera APIs require a secure context | Use `http://localhost:3001` on the host machine, serve the app over HTTPS for phone/tablet camera testing, or paste the credential manually on LAN HTTP |
+| Camera not working on scanner page | Browser camera APIs require a secure context | Use `https://localhost:3001` on the host machine or `https://<LAN_IP>:3001` from phones/tablets with a trusted mkcert certificate |

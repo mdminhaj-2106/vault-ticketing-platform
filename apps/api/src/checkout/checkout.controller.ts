@@ -29,6 +29,15 @@ export class CheckoutController {
     };
   }
 
+  @Get(':id')
+  async getTicket(@Param('id') ticketId: string) {
+    const ticket = await this.checkoutService.getTicketDetails(ticketId);
+    return {
+      success: true,
+      data: ticket,
+    };
+  }
+
   @Post('checkout')
   async createCheckout(@Req() req: any, @Body() dto: CreateCheckoutDto) {
     // Stub user ID. Future specs will authenticate through standard Guard

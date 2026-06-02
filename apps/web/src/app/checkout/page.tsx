@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { useBookingStore } from '@/store/booking-store';
+import { hmac } from '@noble/hashes/hmac';
+import { sha256 } from '@noble/hashes/sha256';
+import { utf8ToBytes, bytesToHex } from '@noble/hashes/utils';
 import {
   Ticket,
   CalendarDays,
@@ -30,36 +33,29 @@ const RAZORPAY_WEBHOOK_SECRET =
   process.env.NEXT_PUBLIC_RAZORPAY_WEBHOOK_SECRET ||
   'simulated_checkout_signature_key';
 
+const subscribeToHydration = () => () => {};
+const getClientHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
+
 async function createRazorpaySignature(payload: string, secret: string) {
-  const encoder = new TextEncoder();
-  const key = await window.crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const signatureBuffer = await window.crypto.subtle.sign(
-    'HMAC',
-    key,
-    encoder.encode(payload),
-  );
-  return Array.from(new Uint8Array(signatureBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const payloadBytes = utf8ToBytes(payload);
+  const secretBytes = utf8ToBytes(secret);
+  return bytesToHex(hmac(sha256, secretBytes, payloadBytes));
 }
 
 export default function CheckoutPage() {
   const { quantity, isProcessing, error, setQuantity, setProcessing, setError } = useBookingStore();
   const [successCode, setSuccessCode] = useState<string | null>(null);
+  const [ticketQR, setTicketQR] = useState<{ qrImageUrl: string; isReady: boolean } | null>(null);
+  const [isPolling, setIsPolling] = useState(false);
 
   const [eventData, setEventData] = useState<EventData | null>(null);
   const [selectedTierIndex] = useState<number>(0);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+  const isHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot
+  );
 
   useEffect(() => {
     async function loadSetup() {
@@ -75,6 +71,33 @@ export default function CheckoutPage() {
     }
     void loadSetup();
   }, [setError]);
+
+  // Poll for ticket QR code when checkout succeeds
+  useEffect(() => {
+    if (!successCode || !isPolling) return;
+
+    console.log('🔄 Starting QR polling for ticket:', successCode);
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_URL}/tickets/${successCode}`);
+        const json = await res.json();
+        console.log('📡 Polling response:', json);
+        if (json.success && json.data) {
+          console.log('✅ Ticket data received:', json.data);
+          setTicketQR(json.data);
+          if (json.data.isReady) {
+            console.log('🎫 QR is ready!');
+            setIsPolling(false);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch ticket QR', err);
+      }
+    }, 800); // Poll every 800ms
+
+    return () => clearInterval(pollInterval);
+  }, [successCode, isPolling]);
 
   const activeEventId = eventData?.id || '';
   const activeTier = eventData?.tiers?.[selectedTierIndex];
@@ -100,9 +123,19 @@ export default function CheckoutPage() {
         body: JSON.stringify({ eventId: activeEventId, tierId: activeTierId, quantity }),
       });
 
-      const res = await response.json();
+      const res = await response.json().catch((jsonError) => {
+        console.error('Failed to parse checkout response JSON', jsonError);
+        throw jsonError;
+      });
+
+      if (!response.ok) {
+        setError(res.error?.message || `Checkout failed with status ${response.status}`);
+        return;
+      }
+
       if (res.success) {
         setSuccessCode(res.data.checkoutId || res.data.razorpayOrderId);
+        setIsPolling(true); // Start polling for QR code
 
         // Simulate async Razorpay payment webhook
         const webhookBody = JSON.stringify({
@@ -138,7 +171,8 @@ export default function CheckoutPage() {
       } else {
         setError(res.error?.message || 'Checkout attempt failed.');
       }
-    } catch {
+    } catch (error) {
+      console.error('Checkout error', error);
       setError('Service unavailable. Is the API up?');
     } finally {
       setProcessing(false);
@@ -306,7 +340,29 @@ export default function CheckoutPage() {
               </code>
             </p>
             <p style={{ fontSize: '0.78rem', opacity: 0.8, lineHeight: 1.5 }}>
-              Reconciling payment and compiling offline QR credentials in the background.
+              {ticketQR?.isReady ? '✅ Your QR credential is ready!' : 'Reconciling payment and compiling offline QR credentials in the background.'}
+            </p>
+          </div>
+        )}
+
+        {/* ── QR Code Display ───────────────────────────────────────── */}
+        {ticketQR?.isReady && ticketQR?.qrImageUrl && (
+          <div style={{ marginBottom: '16px', padding: '16px', backgroundColor: '#f5f5f5', borderRadius: '8px', textAlign: 'center' }}>
+            <p style={{ fontSize: '0.82rem', fontWeight: 600, marginBottom: '12px' }}>Your Offline QR Credential</p>
+            <img
+              src={ticketQR.qrImageUrl}
+              alt="Ticket QR Code"
+              style={{
+                width: '200px',
+                height: '200px',
+                margin: '0 auto',
+                display: 'block',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+              }}
+            />
+            <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '12px' }}>
+              Save or screenshot this QR code for offline entry verification
             </p>
           </div>
         )}

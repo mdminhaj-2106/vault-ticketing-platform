@@ -20,6 +20,12 @@ export class TicketProcessor extends WorkerHost {
   async process(job: Job<any>): Promise<any> {
     const { orderId, paymentId, webhookEventId } = job.data;
 
+    console.log('🎫 Processing ticket job:', {
+      orderId,
+      paymentId,
+      webhookEventId,
+    });
+
     await this.prisma.$transaction(async (tx) => {
       // Find transaction and include its ticket
       const transaction = await tx.transaction.findUnique({
@@ -27,7 +33,13 @@ export class TicketProcessor extends WorkerHost {
         include: { ticket: true },
       });
 
+      console.log('💾 Transaction lookup:', {
+        found: !!transaction,
+        status: transaction?.status,
+      });
+
       if (!transaction || transaction.status === 'SUCCESS') {
+        console.log('⚠️ Skipping: transaction not found or already processed');
         return;
       }
 
@@ -44,6 +56,8 @@ export class TicketProcessor extends WorkerHost {
         where: { id: transaction.ticketId },
         data: { status: 'CONFIRMED' },
       });
+
+      console.log('✅ Ticket confirmed:', ticket.id);
 
       // 16-bit binary payload bitmask mapping
       // Bit 0 = General Access, Bit 1 = Lunch Day 1, Bit 7 = VIP
@@ -69,8 +83,10 @@ export class TicketProcessor extends WorkerHost {
       });
       const qrDataUrl = await qrcode.toDataURL(qrSignature);
 
+      console.log('🎨 QR generated for ticket:', ticket.id);
+
       // Save credential
-      await tx.credentialToken.create({
+      const credential = await tx.credentialToken.create({
         data: {
           userId: transaction.ticket.userId,
           ticketId: ticket.id,
@@ -78,6 +94,8 @@ export class TicketProcessor extends WorkerHost {
           qrImageUrl: qrDataUrl,
         },
       });
+
+      console.log('💾 Credential saved:', credential.id);
 
       // Update Webhook processed state
       await tx.webhookEvent.update({
@@ -87,6 +105,8 @@ export class TicketProcessor extends WorkerHost {
           processedAt: new Date(),
         },
       });
+
+      console.log('✅ Webhook marked as processed');
 
       // Broadcast WebSocket real-time notification
       this.arenaGateway.broadcastTicketConfirmed(

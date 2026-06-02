@@ -283,4 +283,32 @@ export class CheckoutService {
       },
     });
   }
+
+  async getTicketDetails(ticketId: string) {
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { id: ticketId },
+      include: {
+        credentialToken: true,
+        event: true,
+        tier: true,
+      },
+    });
+
+    if (!ticket) {
+      throw new BadRequestException('TICKET_NOT_FOUND');
+    }
+
+    return {
+      id: ticket.id,
+      referenceCode: ticket.referenceCode,
+      status: ticket.status,
+      eventId: ticket.eventId,
+      tierId: ticket.tierId,
+      eventName: ticket.event.name,
+      tierName: ticket.tier.name,
+      qrImageUrl: ticket.credentialToken?.qrImageUrl || null,
+      qrPayload: ticket.credentialToken?.payload || null,
+      isReady: !!ticket.credentialToken?.qrImageUrl,
+    };
+  }
 }

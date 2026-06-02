@@ -1,15 +1,14 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import React, { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Users, Loader2, AlertCircle, CheckCircle2, ChevronLeft } from 'lucide-react';
 import { useAuthStore, useAuthHeader } from '@/store/auth-store';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-export default function CreateGroupPage() {
-  const router = useRouter();
+function CreateGroupContent() {
   const params = useSearchParams();
   const eventId = params.get('eventId') ?? '';
   const authHeader = useAuthHeader();
@@ -172,5 +171,13 @@ export default function CreateGroupPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function CreateGroupPage() {
+  return (
+    <Suspense fallback={<div className="page-body" />}>
+      <CreateGroupContent />
+    </Suspense>
   );
 }
