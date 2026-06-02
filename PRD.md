@@ -170,14 +170,11 @@ generator client {
 }
 
 enum Role {
-  SUPER_ADMIN
   ADMIN
-  EVENT_MANAGER
-  VOLUNTEER
-  SCOREKEEPER
-  CA
-  USER
+  SCANNER
+  BUYER
 }
+
 
 enum RegStatus {
   PENDING
@@ -344,14 +341,18 @@ model ScanConflict {
 
 ## 7. Core API Endpoint Specification
 
-### `POST /tickets` (Initiate Purchase)
-*   **Access**: Authenticated
+### A. Authentication & Session Management (`/auth`)
+
+#### `POST /auth/register` (Register User)
+*   **Access**: Public
 *   **Request Body**:
     ```json
     {
-      "eventId": "uuid",
-      "tierId": "uuid",
-      "groupId": "uuid (optional)"
+      "email": "user@domain.com",
+      "password": "securepassword123",
+      "name": "John Doe",
+      "phone": "+1234567890 (optional)",
+      "role": "BUYER (optional, defaults to BUYER)"
     }
     ```
 *   **Response Payload**:
@@ -359,16 +360,258 @@ model ScanConflict {
     {
       "success": true,
       "data": {
-        "ticketId": "uuid",
-        "referenceCode": "TKT-A8D9F2G",
-        "gatewayOrderId": "order_Lkd9fKdf2sDf",
-        "amount": 2500.0,
-        "status": "PENDING"
-      }
+        "user": {
+          "id": "uuid",
+          "email": "user@domain.com",
+          "name": "John Doe",
+          "role": "BUYER"
+        }
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
     }
     ```
 
-### `POST /webhooks/payment` (Idempotency Payment Gate)
+#### `POST /auth/login` (Login User)
+*   **Access**: Public
+*   **Request Body**:
+    ```json
+    {
+      "email": "user@domain.com",
+      "password": "securepassword123"
+    }
+    ```
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "accessToken": "jwt_token_here",
+        "user": {
+          "id": "uuid",
+          "email": "user@domain.com",
+          "name": "John Doe",
+          "role": "BUYER"
+        }
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+*   **Passthrough Cookies**:
+    *   `refreshToken`: Sets `HttpOnly`, `Secure`, `SameSite=Lax` cookie containing the session token to bypass CSRF in browser fetches.
+
+#### `GET /auth/me` (Fetch Current User Session)
+*   **Access**: Authenticated (Bearer Token)
+*   **Headers**: `Authorization: Bearer <Token>`
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "user": {
+          "id": "uuid",
+          "email": "user@domain.com",
+          "name": "John Doe",
+          "role": "BUYER"
+        }
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+
+### B. Events Management (`/events`)
+
+#### `GET /events` (List Events)
+*   **Access**: Public
+*   **Query Parameters**:
+    *   `category` (optional): Filter by event category (e.g. `Sports`).
+    *   `isOpen` (optional): Filter by open state (`true` / `false`).
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "uuid",
+          "name": "Tennis Cup 2026",
+          "slug": "tennis-2k26",
+          "date": "2026-12-01T09:00:00.000Z",
+          "venue": "Grand Center Court",
+          "category": "Sports",
+          "isOpen": true,
+          "tiers": [
+            { "id": "uuid", "name": "Standard Pass", "price": 299.0, "capacity": 100 }
+          ]
+        }
+      ],
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+
+#### `GET /events/:slug` (Get Event Details by Slug)
+*   **Access**: Public
+*   **Response Payload**: Standard `ApiResponse` containing the detailed event, matching ticket tiers, and capacity settings.
+
+#### `POST /events` (Create Event - Admin Only)
+*   **Access**: Admin (Bearer Token)
+*   **Request Body**:
+    ```json
+    {
+      "name": "Tennis Cup 2026",
+      "slug": "tennis-2k26",
+      "date": "2026-12-01T09:00:00.000Z",
+      "venue": "Grand Center Court",
+      "category": "Sports",
+      "isOpen": true,
+      "tiers": [
+        { "name": "Standard Pass", "price": 299.0, "capacity": 100 },
+        { "name": "VIP Pass", "price": 999.0, "capacity": 20 }
+      ]
+    }
+    ```
+*   **Response Payload**: Standard `ApiResponse` containing the created event details and initialized tiers.
+
+### C. Group Registrations (`/groups`)
+
+#### `POST /groups/create` (Create Invitation Group)
+*   **Access**: Authenticated (Bearer Token)
+*   **Request Body**:
+    ```json
+    {
+      "eventId": "event_uuid_123",
+      "name": "Ace Smashers"
+    }
+    ```
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "id": "group_uuid_789",
+        "eventId": "event_uuid_123",
+        "name": "Ace Smashers",
+        "inviteToken": "invite-token-uuid-abc",
+        "leaderId": "user_uuid_456",
+        "memberCount": 1
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+
+#### `POST /groups/join` (Join Existing Group)
+*   **Access**: Authenticated (Bearer Token)
+*   **Request Body**:
+    ```json
+    {
+      "inviteToken": "invite-token-uuid-abc"
+    }
+    ```
+*   **Response Payload**: Standard `ApiResponse` containing updated group settings and an incremented `memberCount`.
+
+### D. Ticketing & Checkout (`/tickets`)
+
+#### `GET /tickets/setup` (Fetch Demo Setup)
+*   **Access**: Public
+*   **Response Payload**: Standard `ApiResponse` containing mock database configurations to seed test events and checkout states.
+
+#### `POST /tickets/checkout` (Initiate Purchase Checkout)
+*   **Access**: Public / Stub authenticated
+*   **Request Body**:
+    ```json
+    {
+      "eventId": "event_uuid_123",
+      "tierId": "tier_uuid_456",
+      "quantity": 1
+    }
+    ```
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "checkoutId": "ticket_uuid_789",
+        "referenceCode": "TKT-A8D9F2G",
+        "gatewayOrderId": "order_Lkd9fKdf2sDf",
+        "amount": 299.0,
+        "status": "PENDING"
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+
+#### `POST /tickets/:id/scan` (Check-In Scan - Scanner/Admin Only)
+*   **Access**: Scanner / Admin (Bearer Token)
+*   **Request Body**:
+    ```json
+    {
+      "qrToken": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+    ```
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "status": "GRANTED",
+        "attendeeName": "Buyer User",
+        "ticketCode": "TKT-A8D9"
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+
+### E. Credentials & Synchronizations (`/credentials`)
+
+#### `GET /credentials/public-key` (Expose RSA Validation Key)
+*   **Access**: Public
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA..."
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z"
+    }
+    ```
+
+#### `POST /credentials/scan/batch` (PWA Offline Outbox Sync)
+*   **Access**: Scanner / Admin (Bearer Token)
+*   **Request Body**:
+    ```json
+    {
+      "scans": [
+        {
+          "ticketId": "ticket_uuid_123",
+          "scannedAt": 1780283920000,
+          "scannerUserId": "scanner_user_uuid"
+        }
+      ]
+    }
+    ```
+*   **Response Payload**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "successIds": ["ticket_uuid_123"],
+        "failedIds": [],
+        "conflicts": []
+      },
+      "timestamp": "2026-06-02T17:12:54.000Z",
+      "requestId": "req_123"
+    }
+    ```
+
+### F. Payments Gateway (`/payments`)
+
+#### `POST /payments/razorpay-webhook` (Idempotent Webhook Receiver)
 *   **Access**: Public (HMAC Verified)
 *   **Headers**: `x-razorpay-signature: hexString`
 *   **Request Body**: Raw JSON payload from Razorpay.
@@ -380,41 +623,51 @@ model ScanConflict {
     }
     ```
 
-### `POST /credentials/scan/batch` (PWA Offline Outbox Sync)
-*   **Access**: `SCANNER` / `ADMIN`
-*   **Request Body**:
-    ```json
-    {
-      "scans": [
-        {
-          "ticketId": "uuid",
-          "scannedAt": 1780283920000,
-          "scannerUserId": "uuid"
-        }
-      ]
-    }
-    ```
-*   **Response Payload**:
-    ```json
-    {
-      "success": true,
-      "data": {
-        "successIds": [1, 2, 3],
-        "failedIds": [],
-        "conflicts": [
-          {
-            "ticketId": "uuid",
-            "message": "DUPLICATE_OFFLINE_CHECKIN",
-            "firstScannedAt": "2026-06-02T10:08:45Z"
-          }
-        ]
-      }
-    }
-    ```
+---
+
+## 8. Core System Workflows & Sequences
+
+### A. User Authentication & Session Security Flow
+1.  **Registration Validation**: Inbound `/auth/register` posts undergo validation via class-validator constraints. The service performs email uniqueness checks inside Prisma, hashes passwords using a secure cryptographic hashing engine (`SHA-256`), and seeds the account under roles `BUYER`, `ADMIN`, or `SCANNER`.
+2.  **Login Verification**: Authenticating matches input password strings against DB hashes. If matching, the engine reads `JWT_SECRET`, signs an access token (valid 1 day), and assigns a dual passport:
+    *   An `accessToken` in the JSON response payload.
+    *   A passthrough secure cookie `refreshToken` flagged `HttpOnly` and `SameSite=Lax`.
+3.  **Route Protection Guards**: Standard routes use `JwtAuthGuard` to verify JWT session integrity, followed by `RolesGuard` matching user scopes against RBAC decorators (`@Roles`).
+
+### B. Event & Tier Capacity Registry Setup Flow
+1.  **Admin Creation**: Admins create events and assign multiple ticket tiers (with custom pricing and capacity bounds) via `POST /events`.
+2.  **Redis Cache Bootstrapping**: During database transactions, the events service boots capacity states in Redis using key formatting `event:capacity:${tierId}` setting capacity integers. This allows high-demand tickets to DECR capacities atomically without hitting relational database rows.
+
+### C. Group Registrations & Invitation Loop
+1.  **Group Creation**: Authenticated users buy event tickets and create invite pools via `POST /groups/create`. The service generates a unique `inviteToken` (UUID) and marks the creator as group leader (memberCount = 1).
+2.  **Joining Loop**: Prospective members access the group using the `inviteToken` via `POST /groups/join`. An active transaction verifies capacity limits and atomically increments `memberCount` in the database, preventing over-joining.
+
+### D. Ticketing Checkout, Queuing, and Validation Pipeline
+1.  **Concurrency Shield Checkout**:
+    *   Client initiates checkout at `POST /tickets/checkout`.
+    *   Redis atomically decrements capacity (`DECRBY`). If remaining capacity <= 0, immediate HTTP 400 is returned.
+    *   The service acquires a Redis Redlock and enters a database transaction, invoking a row lock query (`SELECT FOR UPDATE` on `TicketTier`) to lock row inventory.
+    *   A ticket is created with a unique `referenceCode` in `PENDING` state.
+2.  **Webhook & Queue Dispatch**:
+    *   Payment gateway posts webhooks to `POST /payments/razorpay-webhook`.
+    *   The signature is verified via HMAC SHA-256. Webhook events are logged in the `WebhookEvent` idempotency table to block duplicates.
+    *   The service enqueues a `confirm-ticket` task in a robust **BullMQ** queue background runner.
+3.  **Cryptographic Pass Compilation**:
+    *   The BullMQ background worker picks up the job, opens a secure transaction, updates ticket/transaction status to `CONFIRMED` in the DB, and emits a `ticket.confirmed` WebSocket event.
+    *   The worker retrieves the backend asymmetric **RS256 Private Key** and signs a compact JWT credential claiming sub, tkt, evt, and a compressed **16-bit binary bitmask** representing gate access permissions. The signature is stored in a `CredentialToken` table.
+4.  **Local Offline Gate Verification**:
+    *   Scanner PWAs fetch and cache the RSA public key via `GET /credentials/public-key` on setup.
+    *   When offline, the camera decodes the QR JWT. The Web Crypto API in the browser performs stateless RS256 signature verifications.
+    *   Scanned ticket IDs are checked locally against a IndexedDB local cache for double-scans.
+    *   Scanned check-ins are buffered locally in IndexedDB as a `PENDING` status.
+5.  **Re-Synchronization Batch Sync**:
+    *   When the scanner reconnects, the PWA outbox Synchronization Engine automatically posts buffered logs in batches to `POST /credentials/scan/batch`.
+    *   The database runs serializable transactions. The first sync logs committed are marked as CONFIRMED.
+    *   Duplicate sync logs fail the transaction and log conflicts inside the `ScanConflict` database table, alerting organizers on administrative dashboards.
 
 ---
 
-## 8. Offline Mobile Scanning PWA Specifications
+## 9. Offline Mobile Scanning PWA Specifications
 
 ### A. Offline Outbox Buffer Architecture (IndexedDB & Dexie.js)
 To support seamless gating under poor network environments:
@@ -443,7 +696,7 @@ The resulting JWT size is restricted to under **150 bytes**, generating high-con
 
 ---
 
-## 9. Conflict Resolution Protocol (First-to-Sync Wins)
+## 10. Conflict Resolution Protocol (First-to-Sync Wins)
 
 When offline scanners re-establish a connection and sync buffered scans back to the database, a conflict can occur if a ticket was duplicated and scanned at multiple terminals:
 
@@ -469,7 +722,7 @@ flowchart TD
 
 ---
 
-## 10. Phased Implementation Roadmap & Testing Milestones
+## 11. Phased Implementation Roadmap & Testing Milestones
 
 ### Phase 1: Core Foundation & Data Layers (Days 1–3)
 *   Scaffold pnpm Turborepo workspace, bootstrap NestJS backend and Next.js frontend projects.
@@ -494,3 +747,4 @@ flowchart TD
 *   Implement RSA asymmetric ticket signature verifications in Web Crypto.
 *   Integrate structured JSON logging (Pino) and Sentry hooks.
 *   **Testing Milestone**: Put PWA scanner in airplane mode. Scan a valid ticket QR. Verify that local signature check succeeds, the scan is stored offline, and syncing fires automatically when network is re-established.
+

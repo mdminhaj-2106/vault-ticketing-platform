@@ -9,6 +9,12 @@ import { CheckoutModule } from './checkout/checkout.module';
 import { QueuesModule } from './queues/queues.module';
 import { PaymentsModule } from './payments/payments.module';
 import { ArenaModule } from './arena/arena.module';
+import { AuthModule } from './auth/auth.module';
+import { EventsModule } from './events/events.module';
+import { GroupsModule } from './groups/groups.module';
+import { LoggerModule } from 'nestjs-pino';
+import { APP_FILTER } from '@nestjs/core';
+import { GlobalExceptionFilter } from './filters/global-exception.filter';
 
 @Module({
   imports: [
@@ -16,14 +22,31 @@ import { ArenaModule } from './arena/arena.module';
       isGlobal: true,
       validationSchema: envSchema,
     }),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        transport:
+          process.env.NODE_ENV !== 'production'
+            ? { target: 'pino-pretty', options: { colorize: true } }
+            : undefined,
+      },
+    }),
     PrismaModule,
     RedisModule,
     CheckoutModule,
     QueuesModule,
     PaymentsModule,
     ArenaModule,
+    AuthModule,
+    EventsModule,
+    GroupsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_FILTER,
+      useClass: GlobalExceptionFilter,
+    },
+  ],
 })
 export class AppModule {}

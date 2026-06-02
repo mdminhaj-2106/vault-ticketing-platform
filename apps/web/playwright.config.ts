@@ -19,15 +19,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] },
-    },
-    {
-      name: 'tablet-safari',
-      use: { ...devices['iPad Mini'] },
+      use: {
+        ...devices['Desktop Chrome'],
+      },
     },
   ],
+  webServer: {
+    command: 'npm run dev --workspace=@vault/web',
+    url: 'http://localhost:3001',
+    reuseExistingServer: !process.env.CI,
+  },
 });

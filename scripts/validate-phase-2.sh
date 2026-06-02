@@ -39,7 +39,7 @@ npm run test --workspace=@vault/api
 # 6. Run sequential Integration and E2E specs for Phase 2
 echo -e "\n${YELLOW}🎯 6. Executing high-concurrency and webhook validation E2E specs...${NC}"
 DATABASE_URL="postgresql://vault_user:vault_secure_pass@localhost:5432/vault_test?schema=public" \
-  npm run test:e2e --workspace=@vault/api -- --runInBand
+  npm run test:e2e --workspace=@vault/api -- --runInBand --forceExit
 
 echo -e "\n${BLUE}====================================================${NC}"
 echo -e "${GREEN}✅ SUCCESS: Phase 2 High-Concurrency & Webhook validations passed!${NC}"

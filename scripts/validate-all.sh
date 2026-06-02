@@ -21,6 +21,9 @@ echo -e "${BLUE}====================================================${NC}"
 # Execute Phase 3
 ./scripts/validate-phase-3.sh
 
+# Execute Phase 4
+./scripts/validate-phase-4.sh
+
 echo -e "\n${BLUE}====================================================${NC}"
 echo -e "${GREEN}🎉 SUCCESS: All phases and system gates successfully passed!${NC}"
 echo -e "${BLUE}====================================================${NC}"

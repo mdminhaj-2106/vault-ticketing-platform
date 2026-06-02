@@ -45,22 +45,38 @@ All REST endpoints must adhere strictly to the `ApiResponse<T>` envelope defined
 
 ---
 
-## 2. Authentication API (`/api/auth`)
+## 2. Authentication API (`/auth`)
 
-### `POST /api/auth/register`
+### `POST /auth/register`
 Creates a new user profile. Default role is `BUYER`.
 * **Payload**:
   ```json
   {
     "email": "user@domain.com",
     "password": "securepassword123",
-    "firstName": "John",
-    "lastName": "Doe"
+    "name": "John Doe",
+    "phone": "+1234567890",
+    "role": "BUYER"
   }
   ```
-* **Response**: `ApiResponse<{ user: UserSummary }>`
+* **Response**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "user": {
+        "id": "uuid",
+        "email": "user@domain.com",
+        "name": "John Doe",
+        "role": "BUYER"
+      }
+    },
+    "timestamp": "2026-06-02T12:30:00.000Z",
+    "requestId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+  }
+  ```
 
-### `POST /api/auth/login`
+### `POST /auth/login`
 Authenticates credentials and sets a secure `HttpOnly` refresh cookie, returning an access token in the response payload.
 * **Payload**:
   ```json
@@ -69,29 +85,60 @@ Authenticates credentials and sets a secure `HttpOnly` refresh cookie, returning
     "password": "securepassword123"
   }
   ```
-* **Response**: `ApiResponse<{ accessToken: string, user: UserSummary }>`
+* **Response**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "accessToken": "jwt_token_here",
+      "user": {
+        "id": "uuid",
+        "email": "user@domain.com",
+        "name": "John Doe",
+        "role": "BUYER"
+      }
+    },
+    "timestamp": "2026-06-02T12:30:00.000Z",
+    "requestId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+  }
+  ```
 
-### `GET /api/auth/me`
+### `GET /auth/me`
 Retrieves current session info using the Bearer token.
 * **Headers**: `Authorization: Bearer <Token>`
-* **Response**: `ApiResponse<{ user: UserSummary }>`
+* **Response**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "user": {
+        "id": "uuid",
+        "email": "user@domain.com",
+        "name": "John Doe",
+        "role": "BUYER"
+      }
+    },
+    "timestamp": "2026-06-02T12:30:00.000Z",
+    "requestId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+  }
+  ```
 
 ---
 
-## 3. Events Engine API (`/api/events`)
+## 3. Events Engine API (`/events`)
 
-### `GET /api/events`
+### `GET /events`
 Lists all events. Supports pagination and filtering.
 * **Query Parameters**:
   * `category` (optional): Filter by category.
   * `isOpen` (optional): `true` / `false`.
 * **Response**: `ApiResponse<EventSummary[]>`
 
-### `GET /api/events/:slug`
+### `GET /events/:slug`
 Retrieves comprehensive details of a single event, including ticket tiers and pricing.
 * **Response**: `ApiResponse<EventDetail>`
 
-### `POST /api/events` (Admin)
+### `POST /events` (Admin)
 Creates a new event and initializes capacity pools.
 * **Payload**:
   ```json
@@ -117,9 +164,9 @@ Creates a new event and initializes capacity pools.
 
 ---
 
-## 4. Ticketing & Checkout API (`/api/tickets`)
+## 4. Ticketing & Checkout API (`/tickets`)
 
-### `POST /api/tickets/checkout`
+### `POST /tickets/checkout`
 Initiates ticket booking. Employs Redis atomic checking and PG locking to prevent double-selling.
 * **Payload**:
   ```json
@@ -132,7 +179,7 @@ Initiates ticket booking. Employs Redis atomic checking and PG locking to preven
   ```
 * **Response**: `ApiResponse<{ checkoutId: string, razorpayOrderId: string, amount: number }>`
 
-### `POST /api/tickets/:id/scan` (Scanner/Admin)
+### `POST /tickets/:id/scan` (Scanner/Admin)
 Registers check-in at physical gates. Validates JWT signature locally (offline check) and pushes audit trail to database.
 * **Payload**:
   ```json
@@ -144,9 +191,9 @@ Registers check-in at physical gates. Validates JWT signature locally (offline c
 
 ---
 
-## 5. Group Registration API (`/api/groups`)
+## 5. Group Registration API (`/groups`)
 
-### `POST /api/groups/create`
+### `POST /groups/create`
 Creates a group ticket registration pool and yields a unique invitation code.
 * **Payload**:
   ```json
@@ -157,7 +204,7 @@ Creates a group ticket registration pool and yields a unique invitation code.
   ```
 * **Response**: `ApiResponse<{ groupId: string, inviteToken: string }>`
 
-### `POST /api/groups/join`
+### `POST /groups/join`
 Adds an authenticated member to an existing invitation group.
 * **Payload**:
   ```json
@@ -169,9 +216,9 @@ Adds an authenticated member to an existing invitation group.
 
 ---
 
-## 6. Asynchronous Webhook Integration (`/api/payments`)
+## 6. Asynchronous Webhook Integration (`/payments`)
 
-### `POST /api/payments/razorpay-webhook`
+### `POST /payments/razorpay-webhook`
 Asynchronous, idempotent endpoint that processes gateway payment state changes.
 * **Headers**: `X-Razorpay-Signature: <hmac_sha256_hash>`
 * **Payload**: Raw gateway webhook payload.

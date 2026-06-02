@@ -44,7 +44,7 @@ export default function ScannerPage() {
         
         {/* Network indicator badge */}
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-6)' }}>
-          <span style={{
+          <span id="connection-indicator" style={{
             fontSize: '0.8rem',
             fontWeight: 'bold',
             padding: 'var(--space-1) var(--space-3)',
@@ -53,10 +53,10 @@ export default function ScannerPage() {
             color: isOffline ? 'hsl(var(--warning))' : 'hsl(var(--success))',
             border: isOffline ? '1px solid hsla(var(--warning), 0.2)' : '1px solid hsla(var(--success), 0.2)'
           }}>
-            {isOffline ? '⚠️ Offline Mode' : '🟢 Online Mode'}
+            {isOffline ? '⚠️ OFFLINE Mode' : '🟢 ONLINE Mode'}
           </span>
           <span style={{ fontSize: '0.85rem', color: 'hsl(var(--text-secondary))' }}>
-            Outbox Queue: <strong>{outboxCount}</strong>
+            Outbox Queue: <strong id="outbox-count">{outboxCount}</strong>
           </span>
         </header>
 
@@ -77,7 +77,7 @@ export default function ScannerPage() {
               color: lastScanStatus === 'SUCCESS' ? 'hsl(var(--success))' : 'hsl(var(--error))',
             }}
           >
-            <p style={{ fontWeight: 'bold' }}>{lastScanMessage}</p>
+            <p id="scan-status-message" style={{ fontWeight: 'bold' }}>{lastScanMessage}</p>
           </section>
         )}
       </div>

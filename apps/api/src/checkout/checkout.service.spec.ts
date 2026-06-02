@@ -3,11 +3,20 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CheckoutService } from './checkout.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { ConfigService } from '@nestjs/config';
 import { BadRequestException } from '@nestjs/common';
 
 describe('CheckoutService (Unit Tests)', () => {
   let service: CheckoutService;
   let redis: any;
+
+  const mockConfig = {
+    get: jest.fn().mockImplementation((key: string) => {
+      if (key === 'RSA_PUBLIC_KEY') return 'mock_public_key';
+      if (key === 'RSA_PRIVATE_KEY') return 'mock_private_key';
+      return null;
+    }),
+  };
 
   const mockPrisma = {
     ticketTier: {
@@ -43,6 +52,7 @@ describe('CheckoutService (Unit Tests)', () => {
         CheckoutService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
+        { provide: ConfigService, useValue: mockConfig },
       ],
     }).compile();
 

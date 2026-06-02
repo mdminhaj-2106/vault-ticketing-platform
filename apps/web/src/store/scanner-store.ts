@@ -25,32 +25,107 @@ export const db = new ScannerDatabase();
 
 interface ScannerState {
   isOffline: boolean;
-  publicKey: string | null;
+  publicKeyPEM: string | null;
   outboxCount: number;
   lastScanStatus: 'SUCCESS' | 'WARNING' | 'CONFLICT' | null;
   lastScanMessage: string | null;
   setNetworkState: (isOffline: boolean) => void;
-  setPublicKey: (key: string) => void;
+  fetchPublicKey: () => Promise<void>;
   updateOutboxCount: () => Promise<void>;
-  registerScan: (ticketId: string, scannerUserId: string) => Promise<boolean>;
+  registerScan: (ticketIdOrJwt: string, scannerUserId: string) => Promise<boolean>;
   syncOutbox: () => Promise<void>;
 }
 
 export const useScannerStore = create<ScannerState>((set, get) => ({
   isOffline: false,
-  publicKey: null,
+  publicKeyPEM: null,
   outboxCount: 0,
   lastScanStatus: null,
   lastScanMessage: null,
   setNetworkState: (isOffline) => set({ isOffline }),
-  setPublicKey: (publicKey) => set({ publicKey }),
+  fetchPublicKey: async () => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/credentials/public-key`);
+      const data = await res.json();
+      if (data.success) {
+        set({ publicKeyPEM: data.data.publicKey });
+      }
+    } catch (err) {
+      console.error('Failed to retrieve validation keys', err);
+    }
+  },
   updateOutboxCount: async () => {
     const count = await db.scans.where('syncStatus').equals('PENDING').count();
     set({ outboxCount: count });
   },
-  registerScan: async (ticketId, scannerUserId) => {
+  registerScan: async (ticketIdOrJwt, scannerUserId) => {
     const scannedAt = Date.now();
-    
+    let ticketId = ticketIdOrJwt;
+
+    // Detect if barcode scanner scanned a full JWT or raw ticketId
+    if (ticketIdOrJwt.includes('.')) {
+      const parts = ticketIdOrJwt.split('.');
+      if (parts.length === 3) {
+        try {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+          ticketId = payload.tkt;
+
+          // Perform Cryptographic Asymmetric Validation using Web Crypto
+          const pem = get().publicKeyPEM;
+          if (pem) {
+            // 1. Clean PEM headers and newlines
+            const pemHeader = "-----BEGIN PUBLIC KEY-----";
+            const pemFooter = "-----END PUBLIC KEY-----";
+            const pemContent = pem.replace(pemHeader, "").replace(pemFooter, "").replace(/\s/g, "");
+            const binaryDerString = window.atob(pemContent);
+            const binaryDer = new Uint8Array(binaryDerString.length);
+            for (let i = 0; i < binaryDerString.length; i++) {
+              binaryDer[i] = binaryDerString.charCodeAt(i);
+            }
+
+            // 2. Import public key via Web Crypto API
+            const cryptoKey = await window.crypto.subtle.importKey(
+              "spki",
+              binaryDer.buffer,
+              { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+              false,
+              ["verify"]
+            );
+
+            // 3. Verify signature
+            const encoder = new TextEncoder();
+            const messageBuffer = encoder.encode(parts[0] + '.' + parts[1]);
+            const sigString = atob(parts[2].replace(/-/g, '+').replace(/_/g, '/'));
+            const sigBuffer = new Uint8Array(sigString.length);
+            for (let i = 0; i < sigString.length; i++) {
+              sigBuffer[i] = sigString.charCodeAt(i);
+            }
+
+            const isValid = await window.crypto.subtle.verify(
+              "RSASSA-PKCS1-v1_5",
+              cryptoKey,
+              sigBuffer,
+              messageBuffer
+            );
+
+            if (!isValid) {
+              set({
+                lastScanStatus: 'WARNING',
+                lastScanMessage: '❌ VALIDATION FAILED: Invalid cryptographic ticket signature!',
+              });
+              return false;
+            }
+          }
+        } catch {
+          set({
+            lastScanStatus: 'WARNING',
+            lastScanMessage: '❌ VALIDATION ERROR: QR code is corrupted or malformed!',
+          });
+          return false;
+        }
+      }
+    }
+
     // Check local duplicate check
     const existing = await db.scans.where('ticketId').equals(ticketId).first();
     if (existing) {
@@ -115,3 +190,8 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     }
   },
 }));
+
+if (typeof window !== 'undefined') {
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  (window as any).useScannerStore = useScannerStore;
+}
