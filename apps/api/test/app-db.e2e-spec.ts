@@ -43,11 +43,21 @@ describe('Application Bootstrapping & DB connectivity (E2E)', () => {
     });
 
     await prismaService.ticketTier.create({
-      data: { eventId: event.id, name: 'General Admission', price: 499.0, capacity: 4000 },
+      data: {
+        eventId: event.id,
+        name: 'General Admission',
+        price: 499.0,
+        capacity: 4000,
+      },
     });
 
     await prismaService.ticketTier.create({
-      data: { eventId: event.id, name: 'VIP Pass', price: 1499.0, capacity: 1000 },
+      data: {
+        eventId: event.id,
+        name: 'VIP Pass',
+        price: 1499.0,
+        capacity: 1000,
+      },
     });
 
     await prismaService.user.create({
@@ -86,9 +96,8 @@ describe('Application Bootstrapping & DB connectivity (E2E)', () => {
   });
 
   it('should successfully boot the application and serve GET / health route', async () => {
-    const response = await request(app.getHttpServer() as unknown)
-      .get('/')
-      .expect(200);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const response = await request(app.getHttpServer()).get('/').expect(200);
 
     expect(response.text).toBeDefined();
     console.log(`Root GET / returned: "${response.text}"`);

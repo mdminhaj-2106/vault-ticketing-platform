@@ -15,6 +15,7 @@
     "format": "turbo run format",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:all": "./validate.sh",
     "clean": "turbo run clean && rm -rf node_modules"
   },
   "devDependencies": {
@@ -23,5 +24,8 @@
   "engines": {
     "node": ">=22.22.0",
     "npm": ">=10.9.4"
+  },
+  "prisma": {
+    "seed": "ts-node apps/api/prisma/seed.ts"
   }
 }
