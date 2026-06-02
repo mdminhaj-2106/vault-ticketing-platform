@@ -6,13 +6,20 @@ This document is the single authoritative reference for getting Vault running en
 
 ## Quick Orientation
 
-| Service | Port | Accessible At |
-|---|---|---|
-| NestJS API | `3000` | `http://<YOUR_LAN_IP>:3000` |
-| Next.js Web | `3001` | `http://<YOUR_LAN_IP>:3001` |
-| PostgreSQL | `5432` | Docker internal |
-| Redis | `6379` | Docker internal |
-| MinIO Console | `9001` | `http://localhost:9001` |
+| Service | Port | Dev Access | Notes |
+|---|---|---|---|
+| NestJS API | `3000` | `http://localhost:3000` or LAN IP | API endpoint |
+| Next.js Web | `3001` | **`http://localhost:3001`** | Required for camera/scanner features |
+| PostgreSQL | `5432` | Docker internal | — |
+| Redis | `6379` | Docker internal | — |
+| MinIO Console | `9001` | `http://localhost:9001` | — |
+
+> [!IMPORTANT]
+> **Camera/Scanner Access**: Browser security policies require **`http://localhost:3001`** for camera access. Using the LAN IP (`192.168.31.x`) will fail with a "secure context" error.
+> 
+> - **Single-device development with camera**: Use `http://localhost:3001` ✅
+> - **Multi-device testing without camera**: Use `http://<YOUR_LAN_IP>:3001`; the scanner page also supports manual credential paste.
+> - **Multi-device with camera**: Serve the web app over HTTPS using a trusted local certificate or tunnel. Plain `http://192.168.x.x` cannot access the camera.
 
 ---
 
@@ -267,8 +274,8 @@ http://192.168.31.137:3001
 |---|---|
 | **Buyer Flow** | Open `/auth/register` → register → `/events` → pick event → `/checkout` → book ticket |
 | **Group Registration** | Login → `/events/:slug` → Create Group → copy invite token → second device joins via `/groups/join` |
-| **Scanner Flow** | Login as `scanner@vault.com` → `/scanner` → scan a QR credential → verify GRANTED/DENIED |
-| **Offline Scanner** | Open `/scanner` on phone → enable airplane mode → scan a ticket → re-enable Wi-Fi → confirm outbox syncs |
+| **Scanner Flow** | Login as `scanner@vault.com` → `/scanner` → scan a QR credential on `localhost`/HTTPS, or paste the credential manually on LAN HTTP → verify GRANTED/DENIED |
+| **Offline Scanner** | Open `/scanner` on `localhost`/HTTPS → enable airplane mode → scan a ticket → re-enable Wi-Fi → confirm outbox syncs |
 | **Admin Dashboard** | Login as `admin@vault.com` → `/dashboard` → run checkout flow on another device → watch live feed update |
 
 ---
@@ -350,4 +357,4 @@ WS_URL="ws://192.168.31.137:3000" k6 run tests/load/socket-mock-client.js
 | Scanner shows wrong QR verification | RSA keys mismatch | Regenerate keypair (Section 4) and restart API |
 | Docker containers not starting | Docker Desktop not running | Open Docker Desktop, wait for engine to start |
 | `EADDRINUSE: port 3000 or 3001` | Server already running | `pkill -f "next dev" && pkill -f "nest start"` |
-| Camera not working on scanner page | HTTPS required on some browsers | Use Chrome on Android (HTTP is fine on LAN); Safari on iOS requires HTTPS |
+| Camera not working on scanner page | Browser camera APIs require a secure context | Use `http://localhost:3001` on the host machine, serve the app over HTTPS for phone/tablet camera testing, or paste the credential manually on LAN HTTP |
