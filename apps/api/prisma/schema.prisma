@@ -1,0 +1,176 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  SCANNER
+  BUYER
+}
+
+enum RegStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REFUNDED
+}
+
+model Organization {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  contactEmail String
+  tier         String   @default("FREE") // FREE or PRO
+  events       Event[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Event {
+  id             String            @id @default(uuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String            @unique
+  date           DateTime
+  venue          String
+  isOpen         Boolean           @default(true)
+  category       String
+  tiers          TicketTier[]
+  tickets        Ticket[]
+  groups         Group[]
+  staff          StaffAssignment[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model TicketTier {
+  id        String   @id @default(uuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String   // e.g., "VIP", "General Pass"
+  price     Float
+  capacity  Int
+  soldCount Int      @default(0)
+  tickets   Ticket[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  passwordHash     String
+  name             String
+  phone            String?
+  isVerified       Boolean           @default(false)
+  role             Role              @default(BUYER)
+  groupsLed        Group[]           @relation("GroupLeader")
+  tickets          Ticket[]
+  credentialTokens CredentialToken[]
+  staffAssignments StaffAssignment[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model StaffAssignment {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  leaderId    String
+  leader      User     @relation("GroupLeader", fields: [leaderId], references: [id], onDelete: Cascade)
+  name        String
+  inviteToken String   @unique @default(uuid())
+  memberCount Int      @default(1)
+  tickets     Ticket[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([eventId, inviteToken])
+}
+
+model Ticket {
+  id              String           @id @default(uuid())
+  eventId         String
+  event           Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tierId          String
+  tier            TicketTier       @relation(fields: [tierId], references: [id], onDelete: Cascade)
+  groupId         String?
+  group           Group?           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status          RegStatus        @default(PENDING)
+  referenceCode   String           @unique
+  transaction     Transaction?
+  credentialToken CredentialToken?
+  scanConflicts   ScanConflict[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([eventId, groupId]) // Anti-double-sell unique constraint
+}
+
+model Transaction {
+  id              String      @id @default(uuid())
+  ticketId        String      @unique
+  ticket          Ticket      @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  gatewayOrderId  String      @unique // Razorpay Order ID
+  gatewayPaymentId String?     @unique // Razorpay Payment ID
+  amount          Float
+  status          String      @default("PENDING") // PENDING, SUCCESS, FAILED
+  webhookVerified Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model CredentialToken {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticketId      String    @unique
+  ticket        Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  payload       String    @db.Text // Cryptographically signed RS256 JWT
+  qrImageUrl    String?   @db.Text
+  lastScannedAt DateTime?
+  scanCount     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model WebhookEvent {
+  id          String    @id // Gateway Event ID
+  status      String    // PENDING, PROCESSED, FAILED
+  payload     Json
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+}
+
+model ScanConflict {
+  id                 String   @id @default(uuid())
+  ticketId           String
+  ticket             Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  firstScanDevice    String
+  firstScanTime      DateTime
+  conflictScanDevice String
+  conflictScanTime   DateTime
+  resolved           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+}
