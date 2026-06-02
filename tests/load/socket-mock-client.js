@@ -7,7 +7,8 @@ export const options = {
 };
 
 export default function () {
-  const url = 'ws://localhost:3000/socket.io/?EIO=4&transport=websocket';
+  const host = __ENV.WS_URL || 'ws://localhost:3000';
+  const url = `${host}/socket.io/?EIO=4&transport=websocket`;
   
   const response = ws.connect(url, {}, function (socket) {
     socket.on('open', function () {

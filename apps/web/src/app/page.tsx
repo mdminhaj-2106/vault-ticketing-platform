@@ -1,88 +1,192 @@
 "use client";
 
+import React from 'react';
+import Link from 'next/link';
+import {
+  Server,
+  Layers,
+  Monitor,
+  Package,
+  CheckCircle2,
+  ArrowRight,
+  Ticket,
+  Activity,
+  ScanLine,
+} from 'lucide-react';
+
+const TECH_STACK = [
+  {
+    Icon: Server,
+    title: 'Backend Core',
+    items: ['NestJS', 'Prisma ORM', 'PostgreSQL 16'],
+  },
+  {
+    Icon: Layers,
+    title: 'Backend Systems',
+    items: ['Redis 7', 'BullMQ', 'Socket.io'],
+  },
+  {
+    Icon: Monitor,
+    title: 'Frontend Core',
+    items: ['Next.js 16 (App Router)', 'React 19', 'Zustand'],
+  },
+  {
+    Icon: Package,
+    title: 'Shared Types',
+    items: ['@vault/types', 'API Contract Layer', 'Monorepo (Turborepo)'],
+  },
+];
+
+const ARCHITECTURES = [
+  {
+    label: 'Atomic Transactions',
+    detail: '`prisma.$transaction()` anti-double-sell logic prevents race conditions at capacity limits.',
+  },
+  {
+    label: 'Idempotent Webhooks',
+    detail: 'Webhook idempotency keys block duplicate payment processing on retries.',
+  },
+  {
+    label: 'Offline Credential Validation',
+    detail: 'Cryptographically signed JWT QR codes verified on-device without network.',
+  },
+];
+
+const QUICK_LINKS = [
+  { href: '/checkout',  label: 'Buy Tickets',   Icon: Ticket,   desc: 'Reserve tickets for the event'      },
+  { href: '/dashboard', label: 'Live Dashboard', Icon: Activity, desc: 'Real-time arena analytics'          },
+  { href: '/scanner',   label: 'Gate Scanner',   Icon: ScanLine, desc: 'Scan QR credentials at entry gates' },
+];
+
 export default function Home() {
   return (
-    <main>
-      <div className="glow-effect" />
-      
-      <div className="card">
-        <header style={{ marginBottom: 'var(--space-6)', textAlign: 'center' }}>
-          <span style={{
-            fontSize: '0.85rem',
-            fontWeight: '600',
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            color: 'hsl(var(--accent))',
-            border: '1px solid hsla(var(--accent), 0.2)',
-            padding: 'var(--space-1) var(--space-3)',
-            borderRadius: 'var(--radius-full)',
-            background: 'hsla(var(--accent), 0.05)'
-          }}>
-            Academy Phase 1
-          </span>
-          <h1 style={{ marginTop: 'var(--space-4)', fontSize: '2.5rem', fontFamily: 'var(--font-display)' }}>
-            VAULT
-          </h1>
-          <p style={{ color: 'hsl(var(--text-secondary))', fontSize: '1.05rem', marginTop: 'var(--space-2)' }}>
-            The Golden Reference Ticketing & Registration Monorepo
-          </p>
-        </header>
+    <div
+      className="animate-slide-up"
+      style={{
+        maxWidth: '900px',
+        margin: '0 auto',
+        padding: 'clamp(24px, 5vw, 56px) clamp(16px, 4vw, 40px)',
+      }}
+    >
+      {/* ── Hero ────────────────────────────────────────────────────────── */}
+      <header style={{ marginBottom: '48px' }}>
+        <div style={{ marginBottom: '20px' }}>
+          <span className="badge badge-primary">Academy Phase 1</span>
+        </div>
 
-        <section style={{ marginBottom: 'var(--space-6)' }}>
-          <h2 style={{ fontSize: '1.25rem', marginBottom: 'var(--space-3)', fontFamily: 'var(--font-display)' }}>
-            ⚡ Operational Tech Stack
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
-            <div style={{ background: 'rgba(255,255,255,0.03)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)' }}>
-              <strong style={{ color: 'hsl(var(--primary))' }}>Backend Core</strong>
-              <p style={{ fontSize: '0.85rem', color: 'hsl(var(--text-secondary))', marginTop: '4px' }}>
-                NestJS • Prisma • PostgreSQL 16
-              </p>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.03)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)' }}>
-              <strong style={{ color: 'hsl(var(--accent))' }}>Backend Systems</strong>
-              <p style={{ fontSize: '0.85rem', color: 'hsl(var(--text-secondary))', marginTop: '4px' }}>
-                Redis 7 • BullMQ • Socket.io
-              </p>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.03)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)' }}>
-              <strong style={{ color: 'hsl(var(--accent))' }}>Frontend Core</strong>
-              <p style={{ fontSize: '0.85rem', color: 'hsl(var(--text-secondary))', marginTop: '4px' }}>
-                Next.js 16 (App Router) • Zustand
-              </p>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.03)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)' }}>
-              <strong style={{ color: 'hsl(var(--primary))' }}>Shared Types</strong>
-              <p style={{ fontSize: '0.85rem', color: 'hsl(var(--text-secondary))', marginTop: '4px' }}>
-                @vault/types (API Contract)
-              </p>
-            </div>
-          </div>
-        </section>
+        <h1
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 'clamp(3rem, 8vw, 5.5rem)',
+            fontWeight: 700,
+            letterSpacing: '-0.02em',
+            lineHeight: 1,
+            color: 'hsl(25 15% 10%)',
+            marginBottom: '16px',
+          }}
+        >
+          VAULT
+        </h1>
 
-        <section style={{ marginBottom: 'var(--space-8)' }}>
-          <h2 style={{ fontSize: '1.25rem', marginBottom: 'var(--space-3)', fontFamily: 'var(--font-display)' }}>
-            🎓 Reference Architectures
-          </h2>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <li style={{ fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ color: 'hsl(var(--success))' }}>✓</span> <strong>Atomic Transactions:</strong> `prisma.$transaction()` anti-double-sell logic.
-            </li>
-            <li style={{ fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ color: 'hsl(var(--success))' }}>✓</span> <strong>Idempotent Webhooks:</strong> Webhook idempotency protection.
-            </li>
-            <li style={{ fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ color: 'hsl(var(--success))' }}>✓</span> <strong>Offline Credential Validation:</strong> Cryptographically signed JWT QR scanning.
-            </li>
-          </ul>
-        </section>
+        <p
+          style={{
+            fontSize: 'clamp(0.95rem, 2.5vw, 1.1rem)',
+            color: 'hsl(25 8% 46%)',
+            maxWidth: '520px',
+            lineHeight: 1.65,
+            marginBottom: '32px',
+          }}
+        >
+          The Golden Reference Ticketing and Registration Monorepo. Built for Infinito Sports Fest 2026.
+        </p>
 
-        <footer style={{ display: 'flex', justifyContent: 'center' }}>
-          <button className="btn btn-primary" onClick={() => alert('Starting Vault development!')}>
-            Initialize Academy Workspace
-          </button>
-        </footer>
-      </div>
-    </main>
+        <Link href="/checkout" className="btn btn-primary" style={{ width: 'auto', display: 'inline-flex' }}>
+          Get Started
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </header>
+
+      {/* ── Quick Navigation Cards ────────────────────────────────────── */}
+      <section style={{ marginBottom: '48px' }}>
+        <h2 className="section-title">
+          Quick Access
+        </h2>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '12px',
+          }}
+        >
+          {QUICK_LINKS.map(({ href, label, Icon, desc }) => (
+            <Link
+              key={href}
+              href={href}
+              className="card"
+              style={{ padding: '20px', display: 'block', textDecoration: 'none' }}
+            >
+              <Icon
+                size={22}
+                aria-hidden="true"
+                style={{ color: 'hsl(25 68% 46%)', marginBottom: '12px' }}
+              />
+              <div
+                style={{
+                  fontWeight: 600,
+                  fontSize: '0.9rem',
+                  color: 'hsl(25 15% 10%)',
+                  marginBottom: '4px',
+                }}
+              >
+                {label}
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'hsl(25 8% 46%)' }}>
+                {desc}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Tech Stack ───────────────────────────────────────────────── */}
+      <section style={{ marginBottom: '48px' }}>
+        <h2 className="section-title">Operational Tech Stack</h2>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '12px',
+          }}
+        >
+          {TECH_STACK.map(({ Icon, title, items }) => (
+            <div key={title} className="tech-card">
+              <Icon className="tech-card-icon" aria-hidden="true" />
+              <div className="tech-card-title">{title}</div>
+              <ul className="tech-card-list">
+                {items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Reference Architectures ──────────────────────────────────── */}
+      <section style={{ marginBottom: '48px' }}>
+        <h2 className="section-title">Reference Architectures</h2>
+        <div className="card" style={{ padding: '0 24px' }}>
+          {ARCHITECTURES.map(({ label, detail }) => (
+            <div key={label} className="arch-item">
+              <CheckCircle2 className="arch-icon" aria-hidden="true" />
+              <div>
+                <span style={{ fontWeight: 600 }}>{label}:</span>{' '}
+                <span style={{ color: 'hsl(25 8% 46%)' }}>{detail}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

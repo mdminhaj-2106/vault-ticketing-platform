@@ -14,7 +14,8 @@ export const options = {
 };
 
 export default function () {
-  const url = 'http://localhost:3000/tickets/checkout';
+  const host = __ENV.API_URL || 'http://localhost:3000';
+  const url = `${host}/tickets/checkout`;
   const payload = JSON.stringify({
     eventId: 'evt_infinito_2026',
     tierId: 'tier_general_admission',

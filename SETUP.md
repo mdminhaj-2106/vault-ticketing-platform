@@ -1,0 +1,352 @@
+# Vault — Setup & Public Staging Guide
+
+This document is the single authoritative reference for getting Vault running end-to-end on a local staging network for **public multi-device testing** — phones, tablets, laptops, and gate scanners on the same Wi-Fi.
+
+---
+
+## Quick Orientation
+
+| Service | Port | Accessible At |
+|---|---|---|
+| NestJS API | `3000` | `http://<YOUR_LAN_IP>:3000` |
+| Next.js Web | `3001` | `http://<YOUR_LAN_IP>:3001` |
+| PostgreSQL | `5432` | Docker internal |
+| Redis | `6379` | Docker internal |
+| MinIO Console | `9001` | `http://localhost:9001` |
+
+---
+
+## Prerequisites
+
+Install these before starting:
+
+```bash
+# Node.js LTS (22+)
+node --version
+
+# Docker Desktop (running)
+docker --version
+
+# k6 for load testing (optional)
+brew install k6
+```
+
+---
+
+## 1. Clone & Install
+
+```bash
+git clone <repo-url> vault
+cd vault
+npm install
+```
+
+---
+
+## 2. Find Your LAN IP
+
+Every device on your Wi-Fi needs to reach the **host machine** running the servers. Find your LAN IP:
+
+```bash
+# macOS
+ipconfig getifaddr en0
+# If on Wi-Fi (en0), or Ethernet (en1) — try both if the first returns nothing
+```
+
+> [!IMPORTANT]
+> Write this IP down. You will use it in **every** step below.
+> Example: `192.168.31.137`
+
+---
+
+## 3. Configure Environment
+
+Copy the example environment file and populate it:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set the following. The values below are production-ready for a **local staging environment**:
+
+```env
+# ── Core Services ──────────────────────────────────────────
+PORT=3000
+DATABASE_URL="postgresql://vault_user:vault_secure_pass@localhost:5432/vault?schema=public"
+REDIS_URL="redis://localhost:6379"
+
+# ── Authentication ─────────────────────────────────────────
+# Replace with a long random string (min 32 chars)
+JWT_SECRET="replace_with_a_secure_long_random_jwt_secret_string"
+
+# ── Payment Gateway ─────────────────────────────────────────
+# Must match the simulated signature key in checkout/page.tsx
+RAZORPAY_WEBHOOK_SECRET="test_webhook_secret_key"
+
+# ── Cryptographic Keys (see Section 4 below) ────────────────
+RSA_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+RSA_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n"
+
+# ── CRITICAL: LAN Network Target ────────────────────────────
+# Set this to YOUR LAN IP so the web client on all devices
+# knows how to reach the API. Port MUST be 3000 (the API port).
+NEXT_PUBLIC_API_URL="http://192.168.31.137:3000"
+```
+
+> [!CAUTION]
+> `NEXT_PUBLIC_API_URL` must point to **port 3000** (the NestJS API), NOT `3001` (the Next.js web client).
+> A common mistake is setting this to `:3001` — that will make every API call fail silently.
+
+---
+
+## 4. Generate RSA Cryptographic Keypair
+
+Vault uses RS256 asymmetric signing for offline-verifiable QR ticket credentials. Generate a fresh keypair for your staging environment:
+
+```bash
+# Step 1: Generate 2048-bit RSA private key
+openssl genrsa -out private.pem 2048
+
+# Step 2: Extract the matching public key
+openssl rsa -in private.pem -pubout -out public.pem
+
+# Step 3: Format for .env single-line copy-paste
+echo "RSA_PRIVATE_KEY=\"$(awk '{printf "%s\\n", $0}' private.pem)\""
+echo "RSA_PUBLIC_KEY=\"$(awk '{printf "%s\\n", $0}' public.pem)\""
+```
+
+Copy the output of the last two `echo` commands directly into your `.env` file, replacing the placeholder values.
+
+```bash
+# Cleanup (do not commit PEM files)
+rm private.pem public.pem
+```
+
+> [!WARNING]
+> Never commit `private.pem`, `public.pem`, or a `.env` file containing real keys to Git.
+> Both PEM files are already listed in `.gitignore`.
+
+---
+
+## 5. Start Infrastructure (Docker)
+
+Start PostgreSQL, Redis, and MinIO with a single command:
+
+```bash
+docker compose up -d
+```
+
+Verify all three containers are running:
+
+```bash
+docker compose ps
+```
+
+Expected output — all three containers should show `running`:
+
+```
+NAME             STATUS
+vault_postgres   running
+vault_redis      running
+vault_minio      running
+```
+
+---
+
+## 6. Database Setup (Migrations + Seed)
+
+Run migrations to create the schema, then seed test data:
+
+```bash
+# Push schema and run all pending migrations
+npx prisma migrate dev --schema=apps/api/prisma/schema.prisma
+
+# Seed the database with test organization, events, tiers, and users
+npx prisma db seed --schema=apps/api/prisma/schema.prisma
+```
+
+> [!NOTE]
+> If you reset the database and re-seed, also flush Redis to prevent stale capacity keys:
+> ```bash
+> docker exec vault_redis redis-cli FLUSHALL
+> ```
+
+---
+
+## 7. Start the Monorepo Dev Servers
+
+```bash
+npm run dev
+```
+
+This starts **both** servers in parallel via Turborepo:
+- **NestJS API** → `http://0.0.0.0:3000`
+- **Next.js Web** → `http://0.0.0.0:3001`
+
+Confirm both are live:
+
+```bash
+curl -s http://localhost:3000/health     # Should return { "status": "ok" }
+curl -s -o /dev/null -w "%{http_code}" http://localhost:3001   # Should return 200
+```
+
+---
+
+## 8. macOS Firewall — Allow LAN Access
+
+By default, macOS blocks incoming connections on ports `3000` and `3001` from LAN devices. Allow them:
+
+1. Open **System Settings** → **Network** → **Firewall**
+2. Click **Options...**
+3. Either turn off the firewall temporarily, **or** add `node` to the allowed list:
+
+```bash
+# Allow node through the firewall (run once)
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add $(which node)
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp $(which node)
+```
+
+Alternatively, test firewall status:
+```bash
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
+```
+
+---
+
+## 9. Seeded Test Accounts
+
+During database seeding, three standard accounts are created. All share the same master testing password:
+
+**Master Password**: `securepassword123`
+
+| Email | Name | Role | Primary Page |
+|---|---|---|---|
+| `admin@vault.com` | Vault Admin | `ADMIN` | `/dashboard` — Live Arena Tracker |
+| `scanner@vault.com` | Vault Scanner | `SCANNER` | `/scanner` — Gate PWA |
+| `buyer@vault.com` | Vault Buyer | `BUYER` | `/checkout` — Ticket Purchase |
+
+### Logging In
+
+Navigate to `http://<YOUR_LAN_IP>:3001/auth/login` on any device and use the credentials above.
+
+---
+
+## 10. Complete Page & Flow Reference
+
+All routes are now reachable from the sidebar navigation. Use this as a **testing checklist**:
+
+| Route | Flow | Access |
+|---|---|---|
+| `/` | Home — tech stack overview, quick-access cards | Public |
+| `/auth/register` | Register new account → `POST /auth/register` | Public |
+| `/auth/login` | Sign in → `POST /auth/login` → session persisted | Public |
+| `/events` | Browse events with category/open filters → `GET /events` | Public |
+| `/events/:slug` | Event detail, tier selection, group CTAs → `GET /events/:slug` | Public |
+| `/checkout` | Reserve tickets → `POST /tickets/checkout` + simulated webhook | Public (stub auth) |
+| `/groups/create` | Create group, get invite token → `POST /groups/create` | Authenticated |
+| `/groups/join` | Join group via token → `POST /groups/join` | Authenticated |
+| `/dashboard` | Real-time Socket.io live stats | Admin |
+| `/scanner` | Offline PWA camera QR scanner | Scanner |
+
+---
+
+## 11. Multi-Device Network Testing
+
+With `NEXT_PUBLIC_API_URL` set to your LAN IP in `.env` and both dev servers running:
+
+### Phones & Tablets
+Open Chrome or Safari on any device on the same Wi-Fi:
+```
+http://192.168.31.137:3001
+```
+
+### Recommended Testing Scenarios
+
+| Scenario | Steps |
+|---|---|
+| **Buyer Flow** | Open `/auth/register` → register → `/events` → pick event → `/checkout` → book ticket |
+| **Group Registration** | Login → `/events/:slug` → Create Group → copy invite token → second device joins via `/groups/join` |
+| **Scanner Flow** | Login as `scanner@vault.com` → `/scanner` → scan a QR credential → verify GRANTED/DENIED |
+| **Offline Scanner** | Open `/scanner` on phone → enable airplane mode → scan a ticket → re-enable Wi-Fi → confirm outbox syncs |
+| **Admin Dashboard** | Login as `admin@vault.com` → `/dashboard` → run checkout flow on another device → watch live feed update |
+
+---
+
+## 12. Simulated Razorpay Payment Flow
+
+No real money. No Razorpay account needed. The checkout page automatically emulates the payment gateway:
+
+1. Submit booking at `/checkout`
+2. API reserves capacity (`PENDING` state) and returns `gatewayOrderId`
+3. After `1200ms`, the frontend fires a simulated `POST /payments/razorpay-webhook` with the captured event payload
+4. Backend validates the `RAZORPAY_WEBHOOK_SECRET` HMAC signature, deduplicates via the `WebhookEvent` idempotency table, and enqueues a `confirm-ticket` BullMQ job
+5. Worker confirms ticket, signs the RS256 QR credential, and emits `ticket.confirmed` via Socket.io to the Dashboard
+
+---
+
+## 13. HMR (Hot Module Reload) on LAN
+
+When accessing the web client from another device via `http://192.168.31.137:3001`, Next.js HMR is already configured to allow this.
+
+The `allowedDevOrigins` config in [`next.config.ts`](file:///Users/sufi_spryzen/Knowledge%20Base/Dev_Workspace/Projects/contributions/vault/apps/web/next.config.ts) whitelists the `192.168.31.0/24` subnet. If your LAN subnet is different (e.g. `192.168.1.x`), update it:
+
+```ts
+// apps/web/next.config.ts
+const nextConfig: NextConfig = {
+  allowedDevOrigins: [
+    "192.168.1.100",    // your specific LAN IP
+    "192.168.1.0/24",   // or the whole subnet
+  ],
+};
+```
+
+---
+
+## 14. Playwright E2E Tests
+
+```bash
+# Run all E2E browser tests (requires dev server running)
+npx playwright test --config=apps/web/playwright.config.ts
+
+# Open the visual HTML report after tests run
+npx playwright show-report apps/web/playwright-report
+```
+
+Tests run on Desktop Chrome. The config at `apps/web/playwright.config.ts` auto-starts the dev server if not already running.
+
+---
+
+## 15. Load & Concurrency Testing (k6)
+
+Simulate high-concurrency ticket purchase spikes to verify the multi-tier concurrency shield:
+
+```bash
+# Install k6
+brew install k6
+
+# Run checkout burst (200 concurrent virtual users)
+API_URL="http://192.168.31.137:3000" k6 run tests/load/registration-burst.js
+
+# Run WebSocket concurrency test
+WS_URL="ws://192.168.31.137:3000" k6 run tests/load/socket-mock-client.js
+```
+
+**Expected results:**
+- Zero oversold tickets despite concurrent requests
+- All capacity overflows return `400 Sold Out`
+- BullMQ processes exactly one `confirm-ticket` job per order
+
+---
+
+## 16. Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+|---|---|---|
+| API calls fail on mobile devices | `NEXT_PUBLIC_API_URL` wrong | Set to `http://<LAN_IP>:3000` in `.env`, restart web dev server |
+| HMR WebSocket errors in browser console | `allowedDevOrigins` not matching | Update `next.config.ts` with your subnet, restart |
+| `relation "User" does not exist` | Migrations not run | `npx prisma migrate dev --schema=apps/api/prisma/schema.prisma` |
+| Redis capacity keys stale after re-seed | Redis not flushed | `docker exec vault_redis redis-cli FLUSHALL` |
+| Scanner shows wrong QR verification | RSA keys mismatch | Regenerate keypair (Section 4) and restart API |
+| Docker containers not starting | Docker Desktop not running | Open Docker Desktop, wait for engine to start |
+| `EADDRINUSE: port 3000 or 3001` | Server already running | `pkill -f "next dev" && pkill -f "nest start"` |
+| Camera not working on scanner page | HTTPS required on some browsers | Use Chrome on Android (HTTP is fine on LAN); Safari on iOS requires HTTPS |

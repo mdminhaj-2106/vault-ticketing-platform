@@ -2,6 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { useBookingStore } from '@/store/booking-store';
+import {
+  Ticket,
+  CalendarDays,
+  Tag,
+  Minus,
+  Plus,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
 
 interface EventData {
   id: string;
@@ -15,44 +25,41 @@ interface EventData {
   }>;
 }
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
 export default function CheckoutPage() {
   const { quantity, isProcessing, error, setQuantity, setProcessing, setError } = useBookingStore();
   const [successCode, setSuccessCode] = useState<string | null>(null);
 
-  // Real dynamic event and tier states
   const [eventData, setEventData] = useState<EventData | null>(null);
   const [selectedTierIndex] = useState<number>(0);
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    const handle = requestAnimationFrame(() => {
-      setIsHydrated(true);
-    });
-    return () => cancelAnimationFrame(handle);
+    setIsHydrated(true);
   }, []);
 
-  // Fetch real seeded event and tier details at startup
   useEffect(() => {
     async function loadSetup() {
       try {
-        const res = await fetch('http://localhost:3000/tickets/setup');
+        const res = await fetch(`${API_URL}/tickets/setup`);
         const json = await res.json();
         if (json.success && json.data) {
           setEventData(json.data);
         }
       } catch {
-        setError('Failed to contact setup API. Is backend active?');
+        setError('Failed to contact setup API. Is the backend running?');
       }
     }
     void loadSetup();
   }, [setError]);
 
-  const activeEventId = eventData?.id || '';
-  const activeTier = eventData?.tiers?.[selectedTierIndex];
-  const activeTierId = activeTier?.id || '';
-  const activePrice = activeTier?.price || 499.00;
+  const activeEventId   = eventData?.id || '';
+  const activeTier      = eventData?.tiers?.[selectedTierIndex];
+  const activeTierId    = activeTier?.id || '';
+  const activePrice     = activeTier?.price || 499.00;
   const activeEventName = eventData?.name || 'Infinito Sports Fest 2026';
-  const activeTierName = activeTier?.name || 'General Admission Ticket';
+  const activeTierName  = activeTier?.name || 'General Admission';
 
   const handleCheckout = async () => {
     if (!activeEventId || !activeTierId) {
@@ -65,23 +72,19 @@ export default function CheckoutPage() {
     setSuccessCode(null);
 
     try {
-      const response = await fetch('http://localhost:3000/tickets/checkout', {
+      const response = await fetch(`${API_URL}/tickets/checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId: activeEventId,
-          tierId: activeTierId,
-          quantity,
-        }),
+        body: JSON.stringify({ eventId: activeEventId, tierId: activeTierId, quantity }),
       });
 
       const res = await response.json();
       if (res.success) {
         setSuccessCode(res.data.checkoutId || res.data.razorpayOrderId);
-        
-        // Trigger simulated asynchronous Payment Webhook to emulate Razorpay callbacks
+
+        // Simulate async Razorpay payment webhook
         setTimeout(() => {
-          void fetch('http://localhost:3000/payments/razorpay-webhook', {
+          void fetch(`${API_URL}/payments/razorpay-webhook`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -105,7 +108,6 @@ export default function CheckoutPage() {
             }),
           });
         }, 1200);
-
       } else {
         setError(res.error?.message || 'Checkout attempt failed.');
       }
@@ -116,62 +118,213 @@ export default function CheckoutPage() {
     }
   };
 
+  const total = (activePrice * quantity).toLocaleString('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  });
+
   return (
-    <main>
-      <div className="glow-effect" />
-      <div className="card" style={{ maxWidth: '520px' }}>
-        <header style={{ marginBottom: 'var(--space-6)', textAlign: 'center' }}>
-          <span style={{ fontSize: '0.85rem', color: 'hsl(var(--primary))', fontWeight: 'bold' }}>VAULT TICKETS</span>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem' }}>Ticket Reservation</h1>
+    <div
+      className="animate-slide-up"
+      style={{
+        minHeight: '100dvh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'clamp(20px, 5vw, 48px) clamp(16px, 4vw, 32px)',
+      }}
+    >
+      <div
+        className="card"
+        style={{
+          width: '100%',
+          maxWidth: '480px',
+          padding: 'clamp(24px, 5vw, 40px)',
+        }}
+      >
+        {/* ── Header ────────────────────────────────────────────────── */}
+        <header style={{ marginBottom: '28px', textAlign: 'center' }}>
+          <span className="badge badge-primary" style={{ marginBottom: '16px' }}>
+            <Ticket size={12} aria-hidden="true" />
+            Vault Tickets
+          </span>
+          <h1
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(1.8rem, 5vw, 2.4rem)',
+              fontWeight: 700,
+              color: 'hsl(25 15% 10%)',
+              lineHeight: 1.1,
+            }}
+          >
+            Ticket Reservation
+          </h1>
         </header>
 
-        <section style={{ background: 'rgba(255,255,255,0.02)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-6)' }}>
-          <h4 style={{ color: 'hsl(var(--text-primary))' }}>🎟️ {activeEventName}</h4>
-          <p style={{ fontSize: '0.9rem', color: 'hsl(var(--text-secondary))' }}>{activeTierName} • ${activePrice.toFixed(2)} USD</p>
-          
-          <div style={{ marginTop: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-            <label style={{ fontSize: '0.9rem' }}>Quantity:</label>
-            <input 
-              type="number" 
-              min="1" 
-              value={quantity} 
-              onChange={(e) => setQuantity(parseInt(e.target.value) || 1)} 
+        {/* ── Event Details ────────────────────────────────────────── */}
+        <section
+          style={{
+            background: 'hsl(36 15% 94%)',
+            border: '1px solid rgba(0,0,0,0.07)',
+            borderRadius: 'var(--radius-sm)',
+            padding: '16px 20px',
+            marginBottom: '20px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontWeight: 600,
+              fontSize: '0.95rem',
+              color: 'hsl(25 15% 10%)',
+              marginBottom: '8px',
+            }}
+          >
+            <CalendarDays size={16} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            {activeEventName}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '0.85rem',
+              color: 'hsl(25 8% 46%)',
+            }}
+          >
+            <Tag size={14} style={{ color: 'hsl(25 8% 46%)' }} aria-hidden="true" />
+            {activeTierName}
+            <span style={{ color: 'rgba(0,0,0,0.2)' }}>·</span>
+            <span style={{ fontWeight: 600, color: 'hsl(25 68% 46%)' }}>
+              {activePrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })} / ticket
+            </span>
+          </div>
+
+          {/* Quantity stepper */}
+          <div
+            style={{
+              marginTop: '16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '16px',
+            }}
+          >
+            <label
               style={{
-                background: 'var(--bg-secondary)',
-                border: '1px solid var(--glass-border)',
-                color: '#fff',
-                padding: 'var(--space-2)',
-                borderRadius: 'var(--radius-sm)',
-                width: '70px',
-                textAlign: 'center'
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: 'hsl(25 8% 46%)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
               }}
-            />
+            >
+              Quantity
+            </label>
+            <div className="qty-stepper">
+              <button
+                className="qty-stepper-btn"
+                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                disabled={quantity <= 1 || isProcessing}
+                aria-label="Decrease quantity"
+                id="qty-decrease"
+              >
+                <Minus size={14} aria-hidden="true" />
+              </button>
+              <div className="qty-stepper-value" aria-live="polite" aria-label={`Quantity: ${quantity}`}>
+                {quantity}
+              </div>
+              <button
+                className="qty-stepper-btn"
+                onClick={() => setQuantity(quantity + 1)}
+                disabled={isProcessing}
+                aria-label="Increase quantity"
+                id="qty-increase"
+              >
+                <Plus size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </section>
 
+        {/* ── Error State ──────────────────────────────────────────── */}
         {error && (
-          <div style={{ background: 'hsla(var(--error), 0.1)', border: '1px solid hsla(var(--error), 0.3)', color: 'hsl(var(--error))', padding: 'var(--space-3)', borderRadius: 'var(--radius-sm)', marginBottom: 'var(--space-4)', fontSize: '0.9rem' }}>
-            {error}
+          <div className="alert alert-error" style={{ marginBottom: '16px' }} role="alert">
+            <AlertCircle className="alert-icon" aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
 
+        {/* ── Success State ─────────────────────────────────────────── */}
         {successCode && (
-          <div style={{ background: 'hsla(var(--success), 0.1)', border: '1px solid hsla(var(--success), 0.3)', color: 'hsl(var(--success))', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-4)', textAlign: 'center' }}>
-            <h3>🎉 Booking Initiated!</h3>
-            <p style={{ fontSize: '0.9rem', marginTop: 'var(--space-1)' }}>Your Booking Reference: <strong>{successCode}</strong></p>
-            <p style={{ fontSize: '0.8rem', opacity: 0.8, marginTop: 'var(--space-2)' }}>Reconciling payment and compiling secure offline QR keys in background...</p>
+          <div className="alert alert-success" style={{ marginBottom: '16px', flexDirection: 'column', gap: '8px' }} role="status">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle2 className="alert-icon" aria-hidden="true" />
+              <span style={{ fontWeight: 700 }}>Booking Confirmed</span>
+            </div>
+            <p style={{ fontSize: '0.82rem', opacity: 0.9, lineHeight: 1.5 }}>
+              Reference:{' '}
+              <code
+                style={{
+                  fontFamily: 'monospace',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  letterSpacing: '0.03em',
+                }}
+              >
+                {successCode}
+              </code>
+            </p>
+            <p style={{ fontSize: '0.78rem', opacity: 0.8, lineHeight: 1.5 }}>
+              Reconciling payment and compiling offline QR credentials in the background.
+            </p>
           </div>
         )}
 
-        <button 
-          className="btn btn-primary" 
-          onClick={handleCheckout} 
-          disabled={isProcessing || !eventData || !isHydrated} 
-          style={{ width: '100%' }}
+        {/* ── Order Summary + CTA ───────────────────────────────────── */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '16px',
+          }}
         >
-          {isProcessing ? '⚡ Reserving Capacity...' : `Book Tickets • $${(activePrice * quantity).toLocaleString()}`}
+          <span style={{ fontSize: '0.82rem', color: 'hsl(25 8% 46%)', fontWeight: 500 }}>Total</span>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 700, color: 'hsl(25 15% 10%)' }}>
+            {total}
+          </span>
+        </div>
+
+        <button
+          id="checkout-btn"
+          className="btn btn-primary"
+          style={{ width: '100%' }}
+          onClick={handleCheckout}
+          disabled={isProcessing || !eventData || !isHydrated}
+        >
+          {isProcessing ? (
+            <>
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              Reserving Capacity...
+            </>
+          ) : (
+            <>
+              <Ticket size={16} aria-hidden="true" />
+              Confirm Reservation · {total}
+            </>
+          )}
         </button>
+
+        {!eventData && !error && (
+          <p style={{ textAlign: 'center', fontSize: '0.78rem', color: 'hsl(25 8% 46%)', marginTop: '12px' }}>
+            Loading event details from API...
+          </p>
+        )}
       </div>
-    </main>
+    </div>
   );
 }
