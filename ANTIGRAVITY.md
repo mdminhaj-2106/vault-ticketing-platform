@@ -108,9 +108,19 @@ Vault is structured as a **Monorepo** dividing domains into decoupled workspaces
 
 ## Testing
 
-- **Run tests**: `npm run test` (runs unit tests) and `npm run test:e2e` (runs full integration test suites).
-- **Test location**: Store unit tests adjacent to files with suffix `.spec.ts`. Store E2E integration specs in `apps/api/test/` with suffix `.e2e-spec.ts`.
+- **Run tests**: `npm run test` (runs unit tests) and `npm run test:e2e` (runs NestJS API E2E integration tests).
+- **E2E Browser Testing**: Run `npx playwright test --config=apps/web/playwright.config.ts` to execute comprehensive browser automation journeys across Desktop Chrome, Mobile Chrome, and Tablet Safari viewports, recording trace files, videos, and screenshots.
+- **Test location**: Store unit tests adjacent to files with suffix `.spec.ts`. Store NestJS E2E specs in `apps/api/test/` with suffix `.e2e-spec.ts`. Store Playwright browser specs in `apps/web/e2e/` with suffix `.spec.ts`.
 - **Pattern**: Unit tests employ mock dependencies to isolate logic blocks. E2E tests run sequentially on a dedicated Postgres database initialized with database seeds.
+
+---
+
+## Fullstack & E2E Integration Rules
+
+- **CORS Configuration**: Always enable CORS on NestJS API bootstrapped configurations (`app.enableCors()`) if Next.js client pages (port 3001) make browser-level fetches targeting NestJS API endpoints (port 3000).
+- **React Hydration Lock**: Always implement a client-side hydration lock state (`isHydrated` state in components) on interactive checkout and submit buttons. This guarantees React event listeners are fully hydrated and bound before actions are enabled, preventing dropped clicks in high-speed E2E tests.
+- **Redis Cache Flush**: Always flush the Redis cache (`FLUSHALL`) when performing database migration resets or re-seeding, preventing optimistic Redis capacity keys from drifting out-of-sync from PostgreSQL database models.
+- **Dynamic E2E Data Fetching**: Never hardcode prices or UUIDs in E2E tests. Fetch setup/metadata parameters dynamically (e.g. from `/tickets/setup`) and parse UI price labels dynamically to calculate totals, preventing test failures caused by database seed index ordering differences.
 
 ---
 

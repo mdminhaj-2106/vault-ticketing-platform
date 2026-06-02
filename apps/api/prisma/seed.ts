@@ -90,6 +90,7 @@ async function main() {
       passwordHash: '$2b$10$VaultSecureHashDummyForSeedingPurposes1234567890',
     },
     {
+      id: 'f745e5fb-fb83-4a11-a83d-3b7c93bc1ba9',
       email: 'buyer@vault.com',
       name: 'Vault Buyer',
       role: Role.BUYER,
@@ -105,6 +106,7 @@ async function main() {
     if (!existingUser) {
       const user = await prisma.user.create({
         data: {
+          id: userData.id,
           email: userData.email,
           name: userData.name,
           role: userData.role,

@@ -1,11 +1,20 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
-import { Controller, Post, Body, Req } from '@nestjs/common';
+import { Controller, Post, Body, Req, Get } from '@nestjs/common';
 import { CheckoutService } from './checkout.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 
 @Controller('tickets')
 export class CheckoutController {
   constructor(private checkoutService: CheckoutService) {}
+
+  @Get('setup')
+  async getSetup() {
+    const event = await this.checkoutService.getDemoEvent();
+    return {
+      success: true,
+      data: event,
+    };
+  }
 
   @Post('checkout')
   async createCheckout(@Req() req: any, @Body() dto: CreateCheckoutDto) {

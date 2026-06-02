@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -14,12 +14,20 @@
     "next": "16.2.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "@vault/types": "*"
+    "@vault/types": "*",
+    "@tanstack/react-query": "^5.100.14",
+    "zustand": "^5.0.14",
+    "socket.io-client": "^4.7.5",
+    "barcode-detector": "^2.2.8",
+    "@yudiel/react-qr-scanner": "^2.6.0",
+    "dexie": "^4.0.10"
   },
   "devDependencies": {
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@tanstack/react-query-devtools": "^5.100.14",
+    "@playwright/test": "^1.49.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "typescript": "^5"

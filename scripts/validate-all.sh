@@ -15,9 +15,11 @@ echo -e "${BLUE}====================================================${NC}"
 # Execute Phase 1
 ./scripts/validate-phase-1.sh
 
-# Future phases can be integrated here:
-# ./scripts/validate-phase-2.sh
-# ./scripts/validate-phase-3.sh
+# Execute Phase 2
+./scripts/validate-phase-2.sh
+
+# Execute Phase 3
+./scripts/validate-phase-3.sh
 
 echo -e "\n${BLUE}====================================================${NC}"
 echo -e "${GREEN}🎉 SUCCESS: All phases and system gates successfully passed!${NC}"

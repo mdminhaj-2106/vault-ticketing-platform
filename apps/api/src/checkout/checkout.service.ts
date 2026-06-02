@@ -103,4 +103,12 @@ export class CheckoutService {
       await this.redis.releaseLock(tierId, lockToken);
     }
   }
+
+  async getDemoEvent() {
+    return this.prisma.event.findFirst({
+      include: {
+        tiers: true,
+      },
+    });
+  }
 }

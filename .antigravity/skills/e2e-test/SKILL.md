@@ -144,8 +144,14 @@ After an action that modifies state (e.g. creating a ticket, updating settings),
   ```
 Verify the columns, types, references, and ensure no orphaned database rows were created.
 
-### 4. Responsive Viewport Testing
-Resize the viewport to test responsive layouts:
+### 4. Responsive Viewport Testing & Playwright Runner
+Run the native Playwright E2E test suite to execute robust, automated, multi-device viewport tests (Desktop Chrome, Mobile Chrome, and Tablet Safari) in parallel:
+```bash
+npx playwright test --config=apps/web/playwright.config.ts
+```
+This automatically captures screenshots, video files, and detailed execution traces.
+
+For one-off visual tests, you can also resize manually via `agent-browser`:
 - **Mobile**: `agent-browser set viewport 375 812` (Take screenshots)
 - **Tablet**: `agent-browser set viewport 768 1024` (Take screenshots)
 - **Desktop**: `agent-browser set viewport 1440 900` (Take screenshots)
@@ -166,12 +172,11 @@ When all testing tasks are completed:
 
 ## Phase 6: Rich Report Generation
 
-Compile results and write a premium visual markdown report to `e2e-test-report.md` in the project root as an **artifact** (Set `IsArtifact: true`, `ArtifactType: 'walkthrough'`):
+Compile results and write a premium visual markdown report to `playwright-e2e-report.md` in the project root as an **artifact** (Set `IsArtifact: true`, `ArtifactType: 'walkthrough'`):
 
 ### Required Report Sections:
 1. **Summary Cards**: Displays Journeys Tested, Screenshots Captured, and Issues found in clean markdown tables.
-2. **Visual Journey Galleries**: Sequential screenshots embedded as markdown images:
-   `![01 - Login Page](/path/to/screenshot.png)`
-3. **Database Validation Log**: SQL queries executed and tables of their verified results.
-4. **Bug Log**: Detailed list of visual/functional bugs discovered, including browser console warnings (`agent-browser console`) and uncaught exceptions (`agent-browser errors`).
+2. **Visual Journey Galleries**: Sequential screenshots embedded as markdown images.
+3. **CORS & Hydration Checklist**: Checks confirming that CORS is enabled and hydration locks (`isHydrated`) are fully active.
+4. **Database Validation Log**: SQL queries executed and tables of their verified results.
 5. **Responsive Integrity Review**: Gallery comparing mobile, tablet, and desktop views.
