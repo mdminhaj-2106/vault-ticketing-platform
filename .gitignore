@@ -7,3 +7,7 @@ dist/
 coverage/
 *.log
 certs/*.pem
+
+# Load / stress test raw output (can be hundreds of MB)
+docs/test-results/load/*.json
+docs/test-results/load/*.csv
