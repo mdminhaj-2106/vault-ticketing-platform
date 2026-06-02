@@ -59,3 +59,35 @@ To guarantee that Vault handles high-concurrency ticket checkouts without double
   ```bash
   k6 run tests/load/registration-burst.js
   ```
+
+---
+
+## 4. Phase-Wise and Global Validation Pipeline
+
+To maintain platform reliability and prevent regression as new features are integrated, the codebase includes a phase-wise and global validation runner framework located in the `./scripts` folder.
+
+### A. Core Scripts
+*   **Phase-Specific Validation**: [scripts/validate-phase-1.sh](file:///Users/sufi_spryzen/Knowledge%20Base/Dev_Workspace/Projects/contributions/vault/scripts/validate-phase-1.sh)
+    *   Verifies the exact capabilities of Phase 1 (database schemas, cascade delete rules, seeder engines, modular type-safety, and E2E API bootstrapping).
+*   **Global All-Phases Validation**: [scripts/validate-all.sh](file:///Users/sufi_spryzen/Knowledge%20Base/Dev_Workspace/Projects/contributions/vault/scripts/validate-all.sh)
+    *   Triggers all active phase-specific validation scripts sequentially to ensure the entire application builds and runs flawlessly.
+
+### B. Commands & Execution
+Run these validation commands directly from the root workspace folder:
+
+```bash
+# Validate Phase 1 (Core & Database Layer) specifically
+npm run test:phase-1
+
+# Validate All Application Phases & Gates
+npm run test:all
+```
+
+### C. Validation Pipeline Gates
+Every validation run executes the following automated quality gates in sequence:
+1.  **Infrastructure Initialization**: Boots up local Docker containers (`postgres` and `redis`).
+2.  **Schema Projection**: Project Prisma models to the isolated `vault_test` PostgreSQL instance (`prisma db push --accept-data-loss`).
+3.  **Idempotent Data Seeding**: Seeds test records (test organizations, events, tiers, and users).
+4.  **Static Quality Verification**: Checks TypeScript compiling (`npm run typecheck`) and runs code linters (`npm run lint`).
+5.  **Modular Unit Testing**: Executes service-level unit tests.
+6.  **Sequential E2E / Integration Testing**: Runs transactional API and database specs sequentially (using Jest's `--runInBand` flag) to prevent cross-test database state pollution.
