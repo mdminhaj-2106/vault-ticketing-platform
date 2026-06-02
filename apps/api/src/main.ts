@@ -8,7 +8,10 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.enableCors({
-    origin: '*',
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean | string) => void) => {
+      // Dynamically mirror the request origin to allow credentials-mode fetches from local LAN IPs
+      callback(null, origin || '*');
+    },
     credentials: true,
   });
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');

@@ -1,0 +1,294 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "1. Event Discovery": {
+                "name": "1. Event Discovery",
+                "path": "::1. Event Discovery",
+                "id": "ec1fc9a4bc9b34df4a58aaaf86c5f895",
+                "groups": {},
+                "checks": {
+                        "GET /events → 200": {
+                            "fails": 3137,
+                            "name": "GET /events → 200",
+                            "path": "::1. Event Discovery::GET /events → 200",
+                            "id": "dfab79c78ab5bb95d757467e82229c9b",
+                            "passes": 59780
+                        },
+                        "events list has data": {
+                            "name": "events list has data",
+                            "path": "::1. Event Discovery::events list has data",
+                            "id": "89eb97378f9c5a26f325e54d0e3f5ed4",
+                            "passes": 59780,
+                            "fails": 3137
+                        },
+                        "GET /tickets/setup → 200": {
+                            "name": "GET /tickets/setup → 200",
+                            "path": "::1. Event Discovery::GET /tickets/setup → 200",
+                            "id": "a99c6b8a4b3803506d0d3f97fa418db3",
+                            "passes": 59543,
+                            "fails": 3374
+                        }
+                    }
+            },
+            "2. Ticket Checkout": {
+                "groups": {},
+                "checks": {
+                        "checkout succeeded": {
+                            "id": "2171206de35823f08780d62a6f9ed0eb",
+                            "passes": 2101,
+                            "fails": 0,
+                            "name": "checkout succeeded",
+                            "path": "::2. Ticket Checkout::checkout succeeded"
+                        },
+                        "has gatewayOrderId": {
+                            "fails": 2101,
+                            "name": "has gatewayOrderId",
+                            "path": "::2. Ticket Checkout::has gatewayOrderId",
+                            "id": "bc3ae98239d1107fa2a2f08194d36f0a",
+                            "passes": 0
+                        },
+                        "has referenceCode": {
+                            "path": "::2. Ticket Checkout::has referenceCode",
+                            "id": "f9eeb6ee4618294f8d6c256d2eea1771",
+                            "passes": 0,
+                            "fails": 2101,
+                            "name": "has referenceCode"
+                        },
+                        "status is PENDING": {
+                            "id": "a8b0ec05684aacbf9d8d15abf3f34a6b",
+                            "passes": 0,
+                            "fails": 2101,
+                            "name": "status is PENDING",
+                            "path": "::2. Ticket Checkout::status is PENDING"
+                        },
+                        "checkout unexpected error": {
+                            "passes": 0,
+                            "fails": 178,
+                            "name": "checkout unexpected error",
+                            "path": "::2. Ticket Checkout::checkout unexpected error",
+                            "id": "d97ec00f0fef8e702b2784df61b7ed64"
+                        }
+                    },
+                "name": "2. Ticket Checkout",
+                "path": "::2. Ticket Checkout",
+                "id": "abe93bbfd11cc1356ad0feaa678cca97"
+            }
+        },
+        "checks": {}
+    },
+    "metrics": {
+        "oversell_detected": {
+            "count": 60638,
+            "rate": 252.14296886391105,
+            "thresholds": {
+                "count==0": true
+            }
+        },
+        "data_sent": {
+            "count": 25796053,
+            "rate": 107264.31261569972
+        },
+        "iteration_duration": {
+            "med": 1583.428167,
+            "max": 24204.922,
+            "p(90)": 2904.5846,
+            "p(95)": 3159.190658,
+            "p(99)": 4306.90696444,
+            "avg": 1707.49377084401,
+            "min": 553.421875
+        },
+        "http_reqs": {
+            "count": 188752,
+            "rate": 784.862456858751
+        },
+        "data_received": {
+            "count": 297069756,
+            "rate": 1235265.8438193486
+        },
+        "group_duration": {
+            "avg": 672.979416178062,
+            "min": 1.102917,
+            "med": 554.593646,
+            "max": 21679.215167,
+            "p(90)": 1357.3699038,
+            "p(95)": 1655.9680375999994,
+            "p(99)": 2137.89231958
+        },
+        "webhook_duration_ms": {
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(95)<400": false
+            }
+        },
+        "http_req_blocked": {
+            "p(90)": 0.006,
+            "p(95)": 0.009,
+            "p(99)": 0.074,
+            "avg": 0.01417028693735639,
+            "min": 0,
+            "med": 0.003,
+            "max": 76.796
+        },
+        "http_req_duration": {
+            "p(95)": 1018.9180499999999,
+            "p(99)": 1596.4731899999995,
+            "avg": 367.8335334354106,
+            "min": 0.778,
+            "med": 271.942,
+            "max": 20874.98,
+            "p(90)": 781.2351000000001,
+            "thresholds": {
+                "p(95)<500": true,
+                "p(99)<1500": true
+            }
+        },
+        "http_req_duration{endpoint:checkout}": {
+            "med": 419.596,
+            "max": 3997.372,
+            "p(90)": 1013.4224,
+            "p(95)": 1225.8769999999981,
+            "p(99)": 1975.044479999999,
+            "avg": 486.50767959374946,
+            "min": 1.018,
+            "thresholds": {
+                "p(95)<600": true
+            }
+        },
+        "checks": {
+            "passes": 181204,
+            "fails": 16129,
+            "value": 0.9182650646369335
+        },
+        "auth_duration_ms": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "thresholds": {
+                "p(95)<300": false
+            }
+        },
+        "iterations": {
+            "count": 62917,
+            "rate": 261.6194328970397
+        },
+        "http_req_connecting": {
+            "max": 38.921,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "avg": 0.004427561032465883,
+            "min": 0,
+            "med": 0
+        },
+        "vus_max": {
+            "value": 1000,
+            "min": 1000,
+            "max": 1000
+        },
+        "checkout_duration_ms": {
+            "p(95)": 1226,
+            "p(99)": 1974.679999999999,
+            "avg": 486.6182748700669,
+            "min": 1,
+            "med": 420,
+            "max": 3997,
+            "p(90)": 1014,
+            "thresholds": {
+                "p(95)<600": true
+            }
+        },
+        "http_req_failed": {
+            "passes": 67327,
+            "fails": 121425,
+            "thresholds": {
+                "rate<0.02": true
+            },
+            "value": 0.3566955581927609
+        },
+        "http_req_duration{endpoint:events}": {
+            "p(95)": 822.19735,
+            "p(99)": 1219.5387799999999,
+            "avg": 308.49922977096713,
+            "min": 0.778,
+            "med": 218.17849999999999,
+            "max": 20874.98,
+            "p(90)": 673.6253000000003,
+            "thresholds": {
+                "p(95)<200": true
+            }
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0
+        },
+        "http_req_waiting": {
+            "avg": 367.7264103426685,
+            "min": 0.752,
+            "med": 271.88300000000004,
+            "max": 20874.86,
+            "p(90)": 781.0799000000001,
+            "p(95)": 1018.7887499999999,
+            "p(99)": 1596.4145699999995
+        },
+        "http_req_receiving": {
+            "avg": 0.05111754577435564,
+            "min": 0.008,
+            "med": 0.03,
+            "max": 75.843,
+            "p(90)": 0.063,
+            "p(95)": 0.087,
+            "p(99)": 0.244
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(90)": 663.044,
+            "p(95)": 793.0741999999999,
+            "p(99)": 1207.98244,
+            "avg": 303.7750863413614,
+            "min": 0.778,
+            "med": 215.972,
+            "max": 20874.98
+        },
+        "tickets_reserved": {
+            "count": 2101,
+            "rate": 8.736310194648192
+        },
+        "vus": {
+            "value": 6,
+            "min": 2,
+            "max": 1000
+        },
+        "http_req_sending": {
+            "max": 825.213,
+            "p(90)": 0.025,
+            "p(95)": 0.056,
+            "p(99)": 0.39948999999999835,
+            "avg": 0.05600554696108097,
+            "min": 0.002,
+            "med": 0.008
+        }
+    },
+    "setup_data": {
+        "price": 499,
+        "tierId": "cb695df1-2209-42d2-a6d5-1b740b9268a0",
+        "eventId": "bdf2f4d5-a4e9-4e27-96da-f233a39f2fc2",
+        "eventName": "Infinito Sports Fest 2026"
+    }
+}

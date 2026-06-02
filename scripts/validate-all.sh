@@ -32,7 +32,12 @@ log "  Timestamp : ${TIMESTAMP}"
 log "  Log       : ${MASTER_LOG}"
 log ""
 
-declare -A PHASE_STATUS
+# Track statuses without associative arrays (for compatibility with bash 3.2 on macOS)
+PHASE_STATUS_1=1
+PHASE_STATUS_2=1
+PHASE_STATUS_3=1
+PHASE_STATUS_4=1
+PHASE_STATUS_5="SKIPPED"
 
 run_phase() {
   local NUM="$1"
@@ -41,9 +46,11 @@ run_phase() {
 
   log "${YELLOW}━━━ Phase ${NUM}: ${LABEL} ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
   bash "$SCRIPT" 2>&1 | tee -a "$MASTER_LOG"
-  PHASE_STATUS["Phase ${NUM}"]=$?
+  local STATUS=$?
 
-  if [ "${PHASE_STATUS[Phase ${NUM}]}" -eq 0 ]; then
+  eval "PHASE_STATUS_${NUM}=\$STATUS"
+
+  if [ $STATUS -eq 0 ]; then
     log "${GREEN}  Phase ${NUM} — ${LABEL}: PASSED${NC}\n"
   else
     log "${RED}  Phase ${NUM} — ${LABEL}: FAILED${NC}\n"
@@ -59,7 +66,7 @@ if [ "${SKIP_LOAD:-false}" != "true" ]; then
   run_phase "5" "scripts/validate-phase-5.sh" "Fest-Scale Load & Stress"
 else
   log "${YELLOW}  Phase 5 (Load Tests): SKIPPED (SKIP_LOAD=true)${NC}\n"
-  PHASE_STATUS["Phase 5"]="SKIPPED"
+  PHASE_STATUS_5="SKIPPED"
 fi
 
 # ── Master Summary ────────────────────────────────────────────────────────────
@@ -68,14 +75,15 @@ log "${GREEN}  VAULT VALIDATION COMPLETE — ${TIMESTAMP}${NC}"
 log "${BLUE}════════════════════════════════════════════════════════════════${NC}"
 log ""
 log "  Phase Results:"
-for PHASE in "Phase 1" "Phase 2" "Phase 3" "Phase 4" "Phase 5"; do
-  STATUS="${PHASE_STATUS[$PHASE]:-SKIPPED}"
+
+for NUM in 1 2 3 4 5; do
+  eval "STATUS=\$PHASE_STATUS_${NUM}"
   if [ "$STATUS" = "0" ]; then
-    log "    ${GREEN}PASS${NC}    ${PHASE}"
+    log "    ${GREEN}PASS${NC}    Phase ${NUM}"
   elif [ "$STATUS" = "SKIPPED" ]; then
-    log "    ${YELLOW}SKIP${NC}    ${PHASE}"
+    log "    ${YELLOW}SKIP${NC}    Phase ${NUM}"
   else
-    log "    ${RED}FAIL${NC}    ${PHASE}"
+    log "    ${RED}FAIL${NC}    Phase ${NUM}"
   fi
 done
 log ""
@@ -88,11 +96,11 @@ cat > "$MASTER_MD" << SUMMARY
 
 | Phase | Description | Status |
 |---|---|---|
-| Phase 1 | Core Data Foundation | $([ "${PHASE_STATUS[Phase 1]:-1}" = "0" ] && echo "PASS" || echo "FAIL") |
-| Phase 2 | High-Concurrency & Webhooks | $([ "${PHASE_STATUS[Phase 2]:-1}" = "0" ] && echo "PASS" || echo "FAIL") |
-| Phase 3 | UI, Auth, Events & E2E | $([ "${PHASE_STATUS[Phase 3]:-1}" = "0" ] && echo "PASS" || echo "FAIL") |
-| Phase 4 | Offline PWA & Hardening | $([ "${PHASE_STATUS[Phase 4]:-1}" = "0" ] && echo "PASS" || echo "FAIL") |
-| Phase 5 | Fest-Scale Load & Stress | $([ "${PHASE_STATUS[Phase 5]}" = "SKIPPED" ] && echo "SKIPPED" || ([ "${PHASE_STATUS[Phase 5]:-1}" = "0" ] && echo "PASS" || echo "FAIL")) |
+| Phase 1 | Core Data Foundation | $([ "$PHASE_STATUS_1" = "0" ] && echo "PASS" || echo "FAIL") |
+| Phase 2 | High-Concurrency & Webhooks | $([ "$PHASE_STATUS_2" = "0" ] && echo "PASS" || echo "FAIL") |
+| Phase 3 | UI, Auth, Events & E2E | $([ "$PHASE_STATUS_3" = "0" ] && echo "PASS" || echo "FAIL") |
+| Phase 4 | Offline PWA & Hardening | $([ "$PHASE_STATUS_4" = "0" ] && echo "PASS" || echo "FAIL") |
+| Phase 5 | Fest-Scale Load & Stress | $([ "$PHASE_STATUS_5" = "SKIPPED" ] && echo "SKIPPED" || ([ "$PHASE_STATUS_5" = "0" ] && echo "PASS" || echo "FAIL")) |
 
 Full log: \`${MASTER_LOG}\`
 SUMMARY
@@ -101,7 +109,8 @@ log "  Summary → ${MASTER_MD}"
 log "${BLUE}════════════════════════════════════════════════════════════════${NC}"
 
 # Return non-zero if any phase failed
-for STATUS in "${PHASE_STATUS[@]}"; do
+for NUM in 1 2 3 4 5; do
+  eval "STATUS=\$PHASE_STATUS_${NUM}"
   if [ "$STATUS" != "0" ] && [ "$STATUS" != "SKIPPED" ]; then
     exit 1
   fi

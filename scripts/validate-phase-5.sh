@@ -61,8 +61,16 @@ log "  Timestamp     : ${TIMESTAMP}"
 log "  Results dir   : ${RESULTS_DIR}"
 log ""
 
-declare -A EXIT_CODES
-declare -A DURATIONS
+# Track results without associative arrays (for compatibility with bash 3.2 on macOS)
+EXIT_CODE_auth_stress=1
+EXIT_CODE_group_registration=1
+EXIT_CODE_fest_burst=1
+EXIT_CODE_socket_stress=1
+
+DURATION_auth_stress=0
+DURATION_group_registration=0
+DURATION_fest_burst=0
+DURATION_socket_stress=0
 
 run_k6() {
   local NAME="$1"
@@ -84,13 +92,18 @@ run_k6() {
       $EXTRA_ARGS \
       2>&1 | tee -a "$RUN_LOG"
 
-  EXIT_CODES["$NAME"]=$?
-  DURATIONS["$NAME"]=$(( $(date +%s) - START_TS ))
+  local STATUS=$?
+  local DURATION=$(( $(date +%s) - START_TS ))
 
-  if [ "${EXIT_CODES[$NAME]}" -eq 0 ]; then
-    log "${GREEN}  ${NAME}: PASSED (${DURATIONS[$NAME]}s)${NC}\n"
+  # Convert hyphen to underscore for flat variable names (e.g. auth-stress -> auth_stress)
+  local VAR_SUFFIX=$(echo "$NAME" | tr '-' '_')
+  eval "EXIT_CODE_${VAR_SUFFIX}=\$STATUS"
+  eval "DURATION_${VAR_SUFFIX}=\$DURATION"
+
+  if [ $STATUS -eq 0 ]; then
+    log "${GREEN}  ${NAME}: PASSED (${DURATION}s)${NC}\n"
   else
-    log "${RED}  ${NAME}: THRESHOLD BREACH — check report (${DURATIONS[$NAME]}s)${NC}\n"
+    log "${RED}  ${NAME}: THRESHOLD BREACH — check report (${DURATION}s)${NC}\n"
   fi
 
   # Cool-down between test runs — flush Redis between load tests
@@ -121,9 +134,9 @@ run_k6 "socket-stress" "tests/load/socket-mock-client.js"
 SUMMARY_FILE="${RESULTS_DIR}/phase-5-summary-${TIMESTAMP}.md"
 
 OVERALL_PASS=true
-for NAME in "${!EXIT_CODES[@]}"; do
-  [ "${EXIT_CODES[$NAME]}" -ne 0 ] && OVERALL_PASS=false
-done
+if [ "$EXIT_CODE_auth_stress" -ne 0 ] || [ "$EXIT_CODE_group_registration" -ne 0 ] || [ "$EXIT_CODE_fest_burst" -ne 0 ] || [ "$EXIT_CODE_socket_stress" -ne 0 ]; then
+  OVERALL_PASS=false
+fi
 
 cat > "$SUMMARY_FILE" << SUMMARY
 # Phase 5 Load Test Run — ${TIMESTAMP}
@@ -140,10 +153,10 @@ cat > "$SUMMARY_FILE" << SUMMARY
 
 | Test Suite | Status | Duration | JSON Results |
 |---|---|---|---|
-| Auth Stress (100→200 VUs) | $([ "${EXIT_CODES[auth-stress]:-1}" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATIONS[auth-stress]:-?}s | \`auth-stress-${TIMESTAMP}.json\` |
-| Group Registration (200 VUs) | $([ "${EXIT_CODES[group-registration]:-1}" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATIONS[group-registration]:-?}s | \`group-registration-${TIMESTAMP}.json\` |
-| Fest Burst (50→1000 VUs) | $([ "${EXIT_CODES[fest-burst]:-1}" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATIONS[fest-burst]:-?}s | \`fest-burst-${TIMESTAMP}.json\` |
-| WebSocket Stress | $([ "${EXIT_CODES[socket-stress]:-1}" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATIONS[socket-stress]:-?}s | \`socket-stress-${TIMESTAMP}.json\` |
+| Auth Stress (100→200 VUs) | $([ "$EXIT_CODE_auth_stress" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATION_auth_stress}s | \`auth-stress-${TIMESTAMP}.json\` |
+| Group Registration (200 VUs) | $([ "$EXIT_CODE_group_registration" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATION_group_registration}s | \`group-registration-${TIMESTAMP}.json\` |
+| Fest Burst (50→1000 VUs) | $([ "$EXIT_CODE_fest_burst" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATION_fest_burst}s | \`fest-burst-${TIMESTAMP}.json\` |
+| WebSocket Stress | $([ "$EXIT_CODE_socket_stress" -eq 0 ] && echo "PASS" || echo "**BREACH**") | ${DURATION_socket_stress}s | \`socket-stress-${TIMESTAMP}.json\` |
 
 ## Overall: $([ "$OVERALL_PASS" = true ] && echo "ALL THRESHOLDS MET" || echo "THRESHOLD BREACHES DETECTED")
 

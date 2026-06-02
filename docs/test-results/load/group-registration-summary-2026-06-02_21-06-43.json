@@ -1,0 +1,254 @@
+{
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "1. Create Group": {
+                "path": "::1. Create Group",
+                "id": "065ff688d5018bcd53733fded3419d99",
+                "groups": {},
+                "checks": {
+                        "group create → 200/201": {
+                            "fails": 0,
+                            "name": "group create → 200/201",
+                            "path": "::1. Create Group::group create → 200/201",
+                            "id": "5c06a58cb61cb50cd3eca30cd01df9e2",
+                            "passes": 15150
+                        },
+                        "inviteToken returned": {
+                            "name": "inviteToken returned",
+                            "path": "::1. Create Group::inviteToken returned",
+                            "id": "43627403b3a1227f538752d5803abb39",
+                            "passes": 15150,
+                            "fails": 0
+                        },
+                        "memberCount starts at 1": {
+                            "id": "e84b5950fc6f8d60ec753031b4fbf679",
+                            "passes": 0,
+                            "fails": 15150,
+                            "name": "memberCount starts at 1",
+                            "path": "::1. Create Group::memberCount starts at 1"
+                        }
+                    },
+                "name": "1. Create Group"
+            },
+            "2. Join Group": {
+                "checks": {
+                    "group join → 200": {
+                        "id": "1d8016de38be86f1b40595f7e8d45fa3",
+                        "passes": 0,
+                        "fails": 15150,
+                        "name": "group join → 200",
+                        "path": "::2. Join Group::group join → 200"
+                    },
+                    "memberCount incremented": {
+                        "fails": 0,
+                        "name": "memberCount incremented",
+                        "path": "::2. Join Group::memberCount incremented",
+                        "id": "e4ee248c0be3b77426f45b2429c195c8",
+                        "passes": 15150
+                    }
+                },
+                "name": "2. Join Group",
+                "path": "::2. Join Group",
+                "id": "9d63efcea14416be9f0538be87a73294",
+                "groups": {}
+            },
+            "3. Group Checkout": {
+                "name": "3. Group Checkout",
+                "path": "::3. Group Checkout",
+                "id": "0739125ade79f709df74216bc507dce0",
+                "groups": {},
+                "checks": {
+                        "checkout 200/400 (valid responses)": {
+                            "path": "::3. Group Checkout::checkout 200/400 (valid responses)",
+                            "id": "be577164e761abaa99e51a1ac4fef5f9",
+                            "passes": 15150,
+                            "fails": 0,
+                            "name": "checkout 200/400 (valid responses)"
+                        }
+                    }
+            }
+        },
+        "checks": {},
+        "name": ""
+    },
+    "metrics": {
+        "iterations": {
+            "count": 15150,
+            "rate": 189.2563859258258
+        },
+        "http_req_blocked": {
+            "p(99)": 0.029,
+            "avg": 0.005017512980726394,
+            "min": 0,
+            "med": 0.002,
+            "max": 4.911,
+            "p(90)": 0.005,
+            "p(95)": 0.007
+        },
+        "http_req_waiting": {
+            "avg": 31.450960793804573,
+            "min": 0.737,
+            "med": 7.299,
+            "max": 880.032,
+            "p(90)": 87.7779,
+            "p(95)": 138.5589,
+            "p(99)": 333.49501
+        },
+        "vus": {
+            "value": 2,
+            "min": 2,
+            "max": 199
+        },
+        "http_req_failed": {
+            "passes": 14150,
+            "fails": 31302,
+            "thresholds": {
+                "rate<0.05": true
+            },
+            "value": 0.31131743377629145
+        },
+        "http_req_sending": {
+            "avg": 0.018824760186567657,
+            "min": 0.002,
+            "med": 0.008,
+            "max": 40.657,
+            "p(90)": 0.022,
+            "p(95)": 0.034,
+            "p(99)": 0.117
+        },
+        "group_duration": {
+            "p(95)": 138.98150404999993,
+            "p(99)": 334.09821766999994,
+            "avg": 31.63105686594059,
+            "min": 0.804167,
+            "med": 7.460354000000001,
+            "max": 880.220416,
+            "p(90)": 88.00069160000001
+        },
+        "group_join_duration_ms": {
+            "p(90)": 102,
+            "p(95)": 150,
+            "p(99)": 354,
+            "avg": 36.0636303630363,
+            "min": 1,
+            "med": 9,
+            "max": 880,
+            "thresholds": {
+                "p(95)<400": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 1.264,
+            "med": 7.948,
+            "max": 880.078,
+            "p(90)": 94.68580000000001,
+            "p(95)": 146.24424999999988,
+            "p(99)": 359.42763999999994,
+            "avg": 33.94013235575998
+        },
+        "data_received": {
+            "count": 50417752,
+            "rate": 629827.1636979919
+        },
+        "http_req_duration": {
+            "max": 880.078,
+            "p(90)": 87.82660000000001,
+            "p(95)": 138.8153999999998,
+            "p(99)": 333.76242999999994,
+            "avg": 31.50691797940688,
+            "min": 0.757,
+            "med": 7.346,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "checks": {
+            "passes": 60600,
+            "fails": 30300,
+            "value": 0.6666666666666666
+        },
+        "groups_created": {
+            "count": 15150,
+            "rate": 189.2563859258258
+        },
+        "group_join_failures": {
+            "count": 15150,
+            "rate": 189.2563859258258,
+            "thresholds": {
+                "count==0": true
+            }
+        },
+        "http_req_tls_handshaking": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_receiving": {
+            "avg": 0.03713242541582212,
+            "min": 0.009,
+            "med": 0.026,
+            "max": 46.841,
+            "p(90)": 0.058,
+            "p(95)": 0.074,
+            "p(99)": 0.136
+        },
+        "data_sent": {
+            "count": 22818448,
+            "rate": 285051.9472552071
+        },
+        "vus_max": {
+            "value": 200,
+            "min": 200,
+            "max": 200
+        },
+        "http_reqs": {
+            "count": 45452,
+            "rate": 567.7941421188538
+        },
+        "group_create_duration_ms": {
+            "min": 1,
+            "med": 7,
+            "max": 807,
+            "p(90)": 93,
+            "p(95)": 148,
+            "p(99)": 363,
+            "avg": 33.575709570957095,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_connecting": {
+            "p(99)": 0,
+            "avg": 0.0013170817565783678,
+            "min": 0,
+            "med": 0,
+            "max": 4.756,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "group_checkouts": {
+            "rate": 12.49217068817332,
+            "count": 1000
+        },
+        "iteration_duration": {
+            "avg": 498.14223891353146,
+            "min": 405.033375,
+            "med": 429.9829585,
+            "max": 1767.374875,
+            "p(90)": 673.8413497,
+            "p(95)": 789.43005785,
+            "p(99)": 1195.1360764199999
+        }
+    },
+    "setup_data": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImY3NDVlNWZiLWZiODMtNGExMS1hODNkLTNiN2M5M2JjMWJhOSIsImVtYWlsIjoiYnV5ZXJAdmF1bHQuY29tIiwibmFtZSI6IlZhdWx0IEJ1eWVyIiwicm9sZSI6IkJVWUVSIiwiaWF0IjoxNzgwNDE0NzEwLCJleHAiOjE3ODA1MDExMTB9.dNNQBcSkNQ1sopnCXJFDgHoAo81F-K_AKL4WzHLFkLw",
+        "eventId": "bdf2f4d5-a4e9-4e27-96da-f233a39f2fc2",
+        "tierId": "df1411e7-a662-4e2e-a750-6ad0a76ae445"
+    }
+}
