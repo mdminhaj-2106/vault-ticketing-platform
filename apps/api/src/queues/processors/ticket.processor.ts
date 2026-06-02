@@ -1,0 +1,99 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Job } from 'bullmq';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ConfigService } from '@nestjs/config';
+import { ArenaGateway } from '../../arena/arena.gateway';
+import * as jwt from 'jsonwebtoken';
+import * as qrcode from 'qrcode';
+
+@Processor('ticket-queue')
+export class TicketProcessor extends WorkerHost {
+  constructor(
+    private prisma: PrismaService,
+    private config: ConfigService,
+    private arenaGateway: ArenaGateway,
+  ) {
+    super();
+  }
+
+  async process(job: Job<any>): Promise<any> {
+    const { orderId, paymentId, webhookEventId } = job.data;
+
+    await this.prisma.$transaction(async (tx) => {
+      // Find transaction and include its ticket
+      const transaction = await tx.transaction.findUnique({
+        where: { gatewayOrderId: orderId },
+        include: { ticket: true },
+      });
+
+      if (!transaction || transaction.status === 'SUCCESS') {
+        return;
+      }
+
+      // Transition States programmatically
+      await tx.transaction.update({
+        where: { id: transaction.id },
+        data: {
+          status: 'SUCCESS',
+          gatewayPaymentId: paymentId,
+        },
+      });
+
+      const ticket = await tx.ticket.update({
+        where: { id: transaction.ticketId },
+        data: { status: 'CONFIRMED' },
+      });
+
+      // 16-bit binary payload bitmask mapping
+      // Bit 0 = General Access, Bit 1 = Lunch Day 1, Bit 7 = VIP
+      const bitmask = 0b00000011; // Standard admission + General Gate
+
+      // RS256 Cryptographic pass compilation
+      const privateKeyEnv = this.config.get<string>('RSA_PRIVATE_KEY');
+      if (!privateKeyEnv) {
+        throw new Error('RSA_PRIVATE_KEY is not defined in the configuration');
+      }
+      const privateKey = privateKeyEnv.replace(/\\n/g, '\n');
+
+      const payload = {
+        sub: transaction.ticket.userId,
+        tkt: ticket.id,
+        evt: ticket.eventId,
+        msk: bitmask,
+      };
+
+      const qrSignature = jwt.sign(payload, privateKey, {
+        algorithm: 'RS256',
+        expiresIn: '7d',
+      });
+      const qrDataUrl = await qrcode.toDataURL(qrSignature);
+
+      // Save credential
+      await tx.credentialToken.create({
+        data: {
+          userId: transaction.ticket.userId,
+          ticketId: ticket.id,
+          payload: qrSignature,
+          qrImageUrl: qrDataUrl,
+        },
+      });
+
+      // Update Webhook processed state
+      await tx.webhookEvent.update({
+        where: { id: webhookEventId },
+        data: {
+          status: 'PROCESSED',
+          processedAt: new Date(),
+        },
+      });
+
+      // Broadcast WebSocket real-time notification
+      this.arenaGateway.broadcastTicketConfirmed(
+        ticket.id,
+        ticket.eventId,
+        transaction.amount,
+      );
+    });
+  }
+}
