@@ -1,0 +1,18 @@
+{
+  "name": "@vault/types",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared types for the Vault ticketing platform",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "format": "echo 'No formatting needed for types package'",
+    "lint": "echo 'No linting needed for types package'",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
