@@ -3,6 +3,31 @@
 import { create } from 'zustand';
 import Dexie, { type Table } from 'dexie';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+async function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(input: RequestInfo, init?: RequestInit, retries = 3, backoff = 300) {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= retries; attempt += 1) {
+    try {
+      const response = await fetch(input, init);
+      if (!response.ok) {
+        throw new Error(`HTTP Error: ${response.status} ${response.statusText}`);
+      }
+      return response;
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        await delay(backoff * attempt);
+      }
+    }
+  }
+  throw lastError;
+}
+
 // 1. Local Database Definition
 class ScannerDatabase extends Dexie {
   scans!: Table<{
@@ -45,10 +70,12 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   setNetworkState: (isOffline) => set({ isOffline }),
   fetchPublicKey: async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/credentials/public-key`);
+      const res = await fetchWithRetry(`${API_URL}/credentials/public-key`, undefined, 3, 300);
       const data = await res.json();
       if (data.success) {
         set({ publicKeyPEM: data.data.publicKey });
+      } else {
+        console.warn('Public key fetch returned success:false', data);
       }
     } catch (err) {
       console.error('Failed to retrieve validation keys', err);
@@ -163,7 +190,7 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     await db.scans.where('syncStatus').equals('PENDING').modify({ syncStatus: 'SYNCING' });
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/credentials/scan/batch`, {
+      const response = await fetch(`${API_URL}/credentials/scan/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

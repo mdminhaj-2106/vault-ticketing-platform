@@ -95,8 +95,9 @@ NEXT_PUBLIC_API_URL="http://192.168.31.137:3000"
 
 > [!CAUTION]
 > `NEXT_PUBLIC_API_URL` must point to **port 3000** (the NestJS API), NOT `3001` (the Next.js web client).
-> A common mistake is setting this to `:3001` — that will make every API call fail silently.
-
+> A common mistake is setting this to `:3001` — that will make every API call fail silently.>
+> In this monorepo, the frontend lives under `apps/web`, so local client-side env vars are loaded from `apps/web/.env.local`.
+> Create that file with `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_RAZORPAY_WEBHOOK_SECRET` if the app still falls back to `localhost`.
 ---
 
 ## 4. Generate RSA Cryptographic Keypair

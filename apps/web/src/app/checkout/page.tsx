@@ -26,6 +26,28 @@ interface EventData {
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const RAZORPAY_WEBHOOK_SECRET =
+  process.env.NEXT_PUBLIC_RAZORPAY_WEBHOOK_SECRET ||
+  'simulated_checkout_signature_key';
+
+async function createRazorpaySignature(payload: string, secret: string) {
+  const encoder = new TextEncoder();
+  const key = await window.crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signatureBuffer = await window.crypto.subtle.sign(
+    'HMAC',
+    key,
+    encoder.encode(payload),
+  );
+  return Array.from(new Uint8Array(signatureBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 export default function CheckoutPage() {
   const { quantity, isProcessing, error, setQuantity, setProcessing, setError } = useBookingStore();
@@ -54,12 +76,12 @@ export default function CheckoutPage() {
     void loadSetup();
   }, [setError]);
 
-  const activeEventId   = eventData?.id || '';
-  const activeTier      = eventData?.tiers?.[selectedTierIndex];
-  const activeTierId    = activeTier?.id || '';
-  const activePrice     = activeTier?.price || 499.00;
+  const activeEventId = eventData?.id || '';
+  const activeTier = eventData?.tiers?.[selectedTierIndex];
+  const activeTierId = activeTier?.id || '';
+  const activePrice = activeTier?.price || 499.00;
   const activeEventName = eventData?.name || 'Infinito Sports Fest 2026';
-  const activeTierName  = activeTier?.name || 'General Admission';
+  const activeTierName = activeTier?.name || 'General Admission';
 
   const handleCheckout = async () => {
     if (!activeEventId || !activeTierId) {
@@ -83,29 +105,34 @@ export default function CheckoutPage() {
         setSuccessCode(res.data.checkoutId || res.data.razorpayOrderId);
 
         // Simulate async Razorpay payment webhook
+        const webhookBody = JSON.stringify({
+          id: `evt_${Math.random().toString(36).substring(2, 12)}`,
+          entity: 'event',
+          account_id: 'acc_vault_123',
+          event: 'payment.captured',
+          payload: {
+            payment: {
+              entity: {
+                id: `pay_${Math.random().toString(36).substring(7)}`,
+                amount: activePrice * 100 * quantity,
+                currency: 'INR',
+                status: 'captured',
+                order_id: res.data.razorpayOrderId,
+              },
+            },
+          },
+        });
+
+        const signature = await createRazorpaySignature(webhookBody, RAZORPAY_WEBHOOK_SECRET);
+
         setTimeout(() => {
           void fetch(`${API_URL}/payments/razorpay-webhook`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'x-razorpay-signature': 'simulated_checkout_signature_key',
+              'x-razorpay-signature': signature,
             },
-            body: JSON.stringify({
-              entity: 'event',
-              account_id: 'acc_vault_123',
-              event: 'payment.captured',
-              payload: {
-                payment: {
-                  entity: {
-                    id: `pay_${Math.random().toString(36).substring(7)}`,
-                    amount: activePrice * 100 * quantity,
-                    currency: 'INR',
-                    status: 'captured',
-                    order_id: res.data.gatewayOrderId,
-                  },
-                },
-              },
-            }),
+            body: webhookBody,
           });
         }, 1200);
       } else {

@@ -5,6 +5,8 @@ export const envSchema = Joi.object({
   DATABASE_URL: Joi.string().required(),
   REDIS_URL: Joi.string().required(),
   RAZORPAY_WEBHOOK_SECRET: Joi.string().required(),
+  RAZORPAY_KEY_ID: Joi.string().optional(),
+  RAZORPAY_KEY_SECRET: Joi.string().optional(),
   RSA_PRIVATE_KEY: Joi.string().required(),
   RSA_PUBLIC_KEY: Joi.string().required(),
   JWT_SECRET: Joi.string().required(),
