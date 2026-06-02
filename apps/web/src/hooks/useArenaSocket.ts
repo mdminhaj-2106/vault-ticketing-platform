@@ -12,12 +12,12 @@ export function useArenaSocket() {
   useEffect(() => {
     socket.connect();
 
-    socket.on(WsEvents.TICKET_CONFIRMED, (data: { ticketId: string; eventId: string; amount: number }) => {
-      addSale(data.amount, data.ticketId);
+    socket.on(WsEvents.TICKET_CONFIRMED, (data: { ticket: any; amount: number }) => {
+      addSale(data.amount, data.ticket);
     });
 
-    socket.on(WsEvents.CREDENTIAL_SCANNED, (data: { ticketId: string }) => {
-      addCheckin(data.ticketId);
+    socket.on(WsEvents.CREDENTIAL_SCANNED, (data: { ticketId: string; scanCount: number; lastScannedAt: string }) => {
+      addCheckin(data.ticketId, data.scanCount, data.lastScannedAt);
     });
 
     return () => {

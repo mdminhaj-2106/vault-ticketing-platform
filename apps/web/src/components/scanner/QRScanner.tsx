@@ -218,7 +218,9 @@ export default function QRScanner({ onScan }: QRScannerProps) {
         <DynamicScanner
           onScan={(detectedCodes) => {
             if (detectedCodes.length > 0) {
-              onScan(detectedCodes[0].rawValue);
+              const code = detectedCodes[0].rawValue;
+              console.log('📷 Camera successfully scanned barcode:', code);
+              onScan(code);
             }
           }}
           onError={handleScannerError}
@@ -231,6 +233,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           }} 
         />
       </div>
+      <ManualCredentialForm onScan={onScan} />
     </div>
   );
 }

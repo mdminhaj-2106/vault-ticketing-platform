@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { ConfigService } from '@nestjs/config';
 import { BadRequestException } from '@nestjs/common';
+import { ArenaGateway } from '../arena/arena.gateway';
 
 describe('CheckoutService (Unit Tests)', () => {
   let service: CheckoutService;
@@ -29,6 +30,9 @@ describe('CheckoutService (Unit Tests)', () => {
     transaction: {
       create: jest.fn(),
     },
+    group: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn(),
     $executeRaw: jest.fn(),
   };
@@ -46,6 +50,11 @@ describe('CheckoutService (Unit Tests)', () => {
     releaseLock: jest.fn(),
   };
 
+  const mockArenaGateway = {
+    broadcastTicketConfirmed: jest.fn(),
+    broadcastCredentialScanned: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -53,6 +62,7 @@ describe('CheckoutService (Unit Tests)', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
         { provide: ConfigService, useValue: mockConfig },
+        { provide: ArenaGateway, useValue: mockArenaGateway },
       ],
     }).compile();
 

@@ -42,7 +42,11 @@ test.describe('PWA Scanner Offline-First Validation Flow', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
-          data: { syncedCount: 1 },
+          data: {
+            successIds: ['tkt_unique1'],
+            failedIds: [],
+            conflicts: [],
+          },
           timestamp: new Date().toISOString()
         })
       });

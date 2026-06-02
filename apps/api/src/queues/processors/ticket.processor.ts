@@ -106,14 +106,27 @@ export class TicketProcessor extends WorkerHost {
         },
       });
 
+      // Fetch full ticket details for frontend real-time sync
+      const fullTicket = await tx.ticket.findUnique({
+        where: { id: ticket.id },
+        include: {
+          user: true,
+          event: true,
+          tier: true,
+          credentialToken: true,
+          group: true,
+        },
+      });
+
       console.log('✅ Webhook marked as processed');
 
       // Broadcast WebSocket real-time notification
-      this.arenaGateway.broadcastTicketConfirmed(
-        ticket.id,
-        ticket.eventId,
-        transaction.amount,
-      );
+      if (fullTicket) {
+        this.arenaGateway.broadcastTicketConfirmed(
+          fullTicket,
+          transaction.amount,
+        );
+      }
     });
   }
 }

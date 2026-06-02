@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { useBookingStore } from '@/store/booking-store';
+import { useAuthStore, useAuthHeader } from '@/store/auth-store';
 import { hmac } from '@noble/hashes/hmac';
 import { sha256 } from '@noble/hashes/sha256';
 import { utf8ToBytes, bytesToHex } from '@noble/hashes/utils';
@@ -49,6 +50,9 @@ export default function CheckoutPage() {
   const [ticketQR, setTicketQR] = useState<{ qrImageUrl: string; isReady: boolean } | null>(null);
   const [isPolling, setIsPolling] = useState(false);
 
+  const { user } = useAuthStore();
+  const authHeader = useAuthHeader();
+
   const [eventData, setEventData] = useState<EventData | null>(null);
   const [selectedTierIndex] = useState<number>(0);
   const isHydrated = useSyncExternalStore(
@@ -71,6 +75,36 @@ export default function CheckoutPage() {
     }
     void loadSetup();
   }, [setError]);
+
+  // Load existing booking on mount if logged in
+  useEffect(() => {
+    if (!user) return;
+
+    async function loadExistingBooking() {
+      try {
+        const res = await fetch(`${API_URL}/tickets/user/current`, {
+          headers: {
+            ...authHeader,
+          },
+        });
+        const json = await res.json();
+        if (json.success && json.data && json.data.length > 0) {
+          const existingTicket = json.data[0];
+          setSuccessCode(existingTicket.id);
+          if (existingTicket.credentialToken) {
+            setTicketQR({
+              qrImageUrl: existingTicket.credentialToken.qrImageUrl,
+              isReady: true,
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load existing booking:', err);
+      }
+    }
+
+    void loadExistingBooking();
+  }, [user, authHeader]);
 
   // Poll for ticket QR code when checkout succeeds
   useEffect(() => {
@@ -119,7 +153,10 @@ export default function CheckoutPage() {
     try {
       const response = await fetch(`${API_URL}/tickets/checkout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeader,
+        },
         body: JSON.stringify({ eventId: activeEventId, tierId: activeTierId, quantity }),
       });
 
@@ -265,50 +302,52 @@ export default function CheckoutPage() {
           </div>
 
           {/* Quantity stepper */}
-          <div
-            style={{
-              marginTop: '16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '16px',
-            }}
-          >
-            <label
+          {!successCode && (
+            <div
               style={{
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: 'hsl(25 8% 46%)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
+                marginTop: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px',
               }}
             >
-              Quantity
-            </label>
-            <div className="qty-stepper">
-              <button
-                className="qty-stepper-btn"
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                disabled={quantity <= 1 || isProcessing}
-                aria-label="Decrease quantity"
-                id="qty-decrease"
+              <label
+                style={{
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  color: 'hsl(25 8% 46%)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                }}
               >
-                <Minus size={14} aria-hidden="true" />
-              </button>
-              <div className="qty-stepper-value" aria-live="polite" aria-label={`Quantity: ${quantity}`}>
-                {quantity}
+                Quantity
+              </label>
+              <div className="qty-stepper">
+                <button
+                  className="qty-stepper-btn"
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  disabled={quantity <= 1 || isProcessing}
+                  aria-label="Decrease quantity"
+                  id="qty-decrease"
+                >
+                  <Minus size={14} aria-hidden="true" />
+                </button>
+                <div className="qty-stepper-value" aria-live="polite" aria-label={`Quantity: ${quantity}`}>
+                  {quantity}
+                </div>
+                <button
+                  className="qty-stepper-btn"
+                  onClick={() => setQuantity(quantity + 1)}
+                  disabled={isProcessing}
+                  aria-label="Increase quantity"
+                  id="qty-increase"
+                >
+                  <Plus size={14} aria-hidden="true" />
+                </button>
               </div>
-              <button
-                className="qty-stepper-btn"
-                onClick={() => setQuantity(quantity + 1)}
-                disabled={isProcessing}
-                aria-label="Increase quantity"
-                id="qty-increase"
-              >
-                <Plus size={14} aria-hidden="true" />
-              </button>
             </div>
-          </div>
+          )}
         </section>
 
         {/* ── Error State ──────────────────────────────────────────── */}
@@ -368,39 +407,43 @@ export default function CheckoutPage() {
         )}
 
         {/* ── Order Summary + CTA ───────────────────────────────────── */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '16px',
-          }}
-        >
-          <span style={{ fontSize: '0.82rem', color: 'hsl(25 8% 46%)', fontWeight: 500 }}>Total</span>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 700, color: 'hsl(25 15% 10%)' }}>
-            {total}
-          </span>
-        </div>
+        {!successCode && (
+          <>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '16px',
+              }}
+            >
+              <span style={{ fontSize: '0.82rem', color: 'hsl(25 8% 46%)', fontWeight: 500 }}>Total</span>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 700, color: 'hsl(25 15% 10%)' }}>
+                {total}
+              </span>
+            </div>
 
-        <button
-          id="checkout-btn"
-          className="btn btn-primary"
-          style={{ width: '100%' }}
-          onClick={handleCheckout}
-          disabled={isProcessing || !eventData || !isHydrated}
-        >
-          {isProcessing ? (
-            <>
-              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-              Reserving Capacity...
-            </>
-          ) : (
-            <>
-              <Ticket size={16} aria-hidden="true" />
-              Confirm Reservation · {total}
-            </>
-          )}
-        </button>
+            <button
+              id="checkout-btn"
+              className="btn btn-primary"
+              style={{ width: '100%' }}
+              onClick={handleCheckout}
+              disabled={isProcessing || !eventData || !isHydrated}
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  Reserving Capacity...
+                </>
+              ) : (
+                <>
+                  <Ticket size={16} aria-hidden="true" />
+                  Confirm Reservation · {total}
+                </>
+              )}
+            </button>
+          </>
+        )}
 
         {!eventData && !error && (
           <p style={{ textAlign: 'center', fontSize: '0.78rem', color: 'hsl(25 8% 46%)', marginTop: '12px' }}>

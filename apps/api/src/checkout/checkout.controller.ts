@@ -9,6 +9,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CheckoutService } from './checkout.service';
+import { ConfigService } from '@nestjs/config';
+import * as jwt from 'jsonwebtoken';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { ScanTicketDto } from './dto/scan-ticket.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -18,7 +20,43 @@ import { Role } from '@prisma/client';
 
 @Controller('tickets')
 export class CheckoutController {
-  constructor(private checkoutService: CheckoutService) {}
+  constructor(
+    private checkoutService: CheckoutService,
+    private config: ConfigService,
+  ) {}
+
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async getAllTickets() {
+    const tickets = await this.checkoutService.getAllTickets();
+    return {
+      success: true,
+      data: tickets,
+    };
+  }
+
+  @Get('dashboard/stats')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async getDashboardStats() {
+    const stats = await this.checkoutService.getDashboardStats();
+    return {
+      success: true,
+      data: stats,
+    };
+  }
+
+  @Get('user/current')
+  @UseGuards(JwtAuthGuard)
+  async getCurrentUserTickets(@Req() req: any) {
+    const userId = req.user.id;
+    const tickets = await this.checkoutService.getUserTickets(userId);
+    return {
+      success: true,
+      data: tickets,
+    };
+  }
 
   @Get('setup')
   async getSetup() {
@@ -40,9 +78,23 @@ export class CheckoutController {
 
   @Post('checkout')
   async createCheckout(@Req() req: any, @Body() dto: CreateCheckoutDto) {
-    // Stub user ID. Future specs will authenticate through standard Guard
-    const userId =
+    let userId =
       req.headers['x-user-id'] || 'f745e5fb-fb83-4a11-a83d-3b7c93bc1ba9';
+
+    const authHeader = req.headers.authorization as string | undefined;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.split(' ')[1];
+        const secret = this.config.get<string>('JWT_SECRET') || 'fallback';
+        const decoded = jwt.verify(token, secret) as any;
+        if (decoded && decoded.id) {
+          userId = decoded.id;
+        }
+      } catch {
+        // Fall back to stub ID on decode error
+      }
+    }
+
     const data = await this.checkoutService.checkout(userId, dto);
     return {
       success: true,

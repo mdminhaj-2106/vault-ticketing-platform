@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useMemo } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -99,6 +100,8 @@ export const useAuthStore = create<AuthState>()(
 /** Convenience hook for auth header */
 export function useAuthHeader(): Record<string, string> {
   const token = useAuthStore((s) => s.accessToken);
-  if (!token) return {};
-  return { Authorization: `Bearer ${token}` };
+  return useMemo(() => {
+    if (!token) return {} as Record<string, string>;
+    return { Authorization: `Bearer ${token}` } as Record<string, string>;
+  }, [token]);
 }

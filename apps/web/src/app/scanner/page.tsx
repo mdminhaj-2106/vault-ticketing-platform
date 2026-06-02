@@ -3,6 +3,8 @@
 import React, { useEffect } from 'react';
 import { useScannerStore } from '@/store/scanner-store';
 import QRScanner from '@/components/scanner/QRScanner';
+import { useAuthStore } from '@/store/auth-store';
+import { useRouter } from 'next/navigation';
 import {
   Wifi,
   WifiOff,
@@ -22,8 +24,25 @@ export default function ScannerPage() {
     updateOutboxCount,
     syncOutbox,
   } = useScannerStore();
+  const { user } = useAuthStore();
+  const router = useRouter();
+  const [isHydrated, setIsHydrated] = React.useState(false);
 
   useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  // Role-based redirect guard
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!user || (user.role !== 'SCANNER' && user.role !== 'ADMIN')) {
+      router.push('/');
+    }
+  }, [user, router, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!user || (user.role !== 'SCANNER' && user.role !== 'ADMIN')) return;
     void updateOutboxCount();
 
     const handleOnline = () => {
@@ -40,11 +59,16 @@ export default function ScannerPage() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [setNetworkState, updateOutboxCount, syncOutbox]);
+  }, [setNetworkState, updateOutboxCount, syncOutbox, user, isHydrated]);
 
   const handleScan = async (text: string) => {
-    await registerScan(text, 'scanner_user_99');
+    const scannerUserId = user ? user.id : 'scanner_user_99';
+    await registerScan(text, scannerUserId);
   };
+
+  if (!isHydrated || !user || (user.role !== 'SCANNER' && user.role !== 'ADMIN')) {
+    return null;
+  }
 
   return (
     <div

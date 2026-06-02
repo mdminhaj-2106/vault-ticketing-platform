@@ -50,6 +50,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router   = useRouter();
   const { user, logout } = useAuthStore();
+
+  const visibleNavItems = NAV_ITEMS.filter(({ href }) => {
+    if (href === '/dashboard') {
+      return user?.role === 'ADMIN';
+    }
+    if (href === '/scanner') {
+      return user?.role === 'ADMIN' || user?.role === 'SCANNER';
+    }
+    return true;
+  });
+
   const isNarrowViewport = useSyncExternalStore(
     subscribeToSidebarQuery,
     getSidebarQuerySnapshot,
@@ -87,7 +98,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Nav links */}
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map(({ href, label, Icon }) => (
+          {visibleNavItems.map(({ href, label, Icon }) => (
             <Link
               key={href}
               href={href}
@@ -155,7 +166,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* ── Bottom Navigation (mobile) ─────────────────────────────────── */}
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {NAV_ITEMS.map(({ href, label, Icon }) => (
+        {visibleNavItems.map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}

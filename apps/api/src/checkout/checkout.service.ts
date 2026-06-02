@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { v4 as uuidv4 } from 'uuid';
 import * as jwt from 'jsonwebtoken';
+import { ArenaGateway } from '../arena/arena.gateway';
 
 @Injectable()
 export class CheckoutService {
@@ -13,10 +14,21 @@ export class CheckoutService {
     private prisma: PrismaService,
     private redis: RedisService,
     private config: ConfigService,
+    private arenaGateway: ArenaGateway,
   ) {}
 
   async checkout(userId: string, dto: CreateCheckoutDto) {
     const { eventId, tierId, quantity, groupId } = dto;
+
+    let resolvedGroupId = groupId;
+    if (!resolvedGroupId) {
+      const userGroup = await this.prisma.group.findFirst({
+        where: { eventId, leaderId: userId },
+      });
+      if (userGroup) {
+        resolvedGroupId = userGroup.id;
+      }
+    }
 
     // Ensure Redis key exists and is populated
     const key = `event:capacity:${tierId}`;
@@ -75,7 +87,7 @@ export class CheckoutService {
             eventId,
             tierId,
             userId,
-            groupId,
+            groupId: resolvedGroupId,
             referenceCode: `TKT-${uuidv4().substring(0, 8).toUpperCase()}`,
             status: 'PENDING',
           },
@@ -129,9 +141,6 @@ export class CheckoutService {
     }
 
     // 2. Transactional check and check-in updates
-    let isDuplicate = false;
-    let firstScanTime: Date = new Date();
-
     const result = await this.prisma.$transaction(async (tx) => {
       const ticket = await tx.ticket.findUnique({
         where: { id: ticketId },
@@ -154,14 +163,7 @@ export class CheckoutService {
         throw new BadRequestException('CREDENTIAL_NOT_FOUND');
       }
 
-      // Check for duplicate check-ins
-      if (credential.scanCount > 0) {
-        isDuplicate = true;
-        firstScanTime = credential.lastScannedAt || new Date();
-        return null;
-      }
-
-      await tx.credentialToken.update({
+      const updatedCredential = await tx.credentialToken.update({
         where: { ticketId },
         data: {
           scanCount: { increment: 1 },
@@ -173,22 +175,17 @@ export class CheckoutService {
         status: 'GRANTED',
         attendeeName: ticket.user.name,
         ticketCode: ticket.referenceCode,
+        scanCount: updatedCredential.scanCount,
+        lastScannedAt: updatedCredential.lastScannedAt,
       };
     });
 
-    if (isDuplicate) {
-      // Log ScanConflict outside the transaction so it persists
-      await this.prisma.scanConflict.create({
-        data: {
-          ticketId,
-          firstScanDevice: 'Primary Gate Terminal',
-          firstScanTime,
-          conflictScanDevice: 'Conflict Gate Terminal',
-          conflictScanTime: new Date(),
-          resolved: false,
-        },
-      });
-      throw new BadRequestException('DUPLICATE_CHECKIN');
+    if (result && result.status === 'GRANTED') {
+      this.arenaGateway.broadcastCredentialScanned(
+        ticketId,
+        result.scanCount,
+        result.lastScannedAt,
+      );
     }
 
     return result;
@@ -203,19 +200,11 @@ export class CheckoutService {
   ) {
     const successIds: string[] = [];
     const failedIds: string[] = [];
-    const conflicts: Array<{
-      ticketId: string;
-      message: string;
-      firstScannedAt: Date;
-    }> = [];
 
     for (const scan of scans) {
-      const { ticketId, scannedAt, scannerUserId } = scan;
+      const { ticketId, scannedAt } = scan;
       try {
-        let isDuplicate = false;
-        let firstScanTime: Date = new Date();
-
-        await this.prisma.$transaction(async (tx) => {
+        const result = await this.prisma.$transaction(async (tx) => {
           const ticket = await tx.ticket.findUnique({
             where: { id: ticketId },
             include: { credentialToken: true },
@@ -230,40 +219,26 @@ export class CheckoutService {
             throw new Error('CREDENTIAL_NOT_FOUND');
           }
 
-          if (credential.scanCount > 0) {
-            isDuplicate = true;
-            firstScanTime = credential.lastScannedAt || new Date();
-            return;
-          }
-
-          await tx.credentialToken.update({
+          const updatedCredential = await tx.credentialToken.update({
             where: { ticketId },
             data: {
-              scanCount: 1,
+              scanCount: { increment: 1 },
               lastScannedAt: new Date(scannedAt),
             },
           });
-          successIds.push(ticketId);
+
+          return {
+            scanCount: updatedCredential.scanCount,
+            lastScannedAt: updatedCredential.lastScannedAt,
+          };
         });
 
-        if (isDuplicate) {
-          // Log conflict outside transaction so it is not rolled back
-          await this.prisma.scanConflict.create({
-            data: {
-              ticketId,
-              firstScanDevice: 'Original Sync Terminal',
-              firstScanTime,
-              conflictScanDevice: `Offline Terminal (Scanner User: ${scannerUserId})`,
-              conflictScanTime: new Date(scannedAt),
-              resolved: false,
-            },
-          });
-          conflicts.push({
-            ticketId,
-            message: 'DUPLICATE_OFFLINE_CHECKIN',
-            firstScannedAt: firstScanTime,
-          });
-        }
+        successIds.push(ticketId);
+        this.arenaGateway.broadcastCredentialScanned(
+          ticketId,
+          result.scanCount,
+          result.lastScannedAt,
+        );
       } catch {
         failedIds.push(ticketId);
       }
@@ -272,7 +247,7 @@ export class CheckoutService {
     return {
       successIds,
       failedIds,
-      conflicts,
+      conflicts: [],
     };
   }
 
@@ -310,5 +285,59 @@ export class CheckoutService {
       qrPayload: ticket.credentialToken?.payload || null,
       isReady: !!ticket.credentialToken?.qrImageUrl,
     };
+  }
+
+  async getDashboardStats() {
+    const transactions = await this.prisma.transaction.aggregate({
+      where: { status: 'SUCCESS' },
+      _sum: { amount: true },
+    });
+
+    const ticketsSold = await this.prisma.ticket.count({
+      where: { status: 'CONFIRMED' },
+    });
+
+    const tiers = await this.prisma.ticketTier.findMany();
+    const capacityRemaining = tiers.reduce(
+      (sum, tier) => sum + Math.max(0, tier.capacity - tier.soldCount),
+      0,
+    );
+
+    const checkedIn = await this.prisma.credentialToken.count({
+      where: { scanCount: { gt: 0 } },
+    });
+
+    return {
+      totalSales: transactions._sum.amount || 0,
+      ticketsSold,
+      capacityRemaining,
+      checkedIn,
+    };
+  }
+
+  async getUserTickets(userId: string) {
+    return this.prisma.ticket.findMany({
+      where: { userId, status: 'CONFIRMED' },
+      include: {
+        credentialToken: true,
+        event: true,
+        tier: true,
+      },
+    });
+  }
+
+  async getAllTickets() {
+    return this.prisma.ticket.findMany({
+      include: {
+        user: true,
+        event: true,
+        tier: true,
+        credentialToken: true,
+        group: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
   }
 }

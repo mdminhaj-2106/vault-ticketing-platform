@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import Dexie, { type Table } from 'dexie';
+import { useAuthStore } from './auth-store';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -82,7 +83,7 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     }
   },
   updateOutboxCount: async () => {
-    const count = await db.scans.where('syncStatus').equals('PENDING').count();
+    const count = await db.scans.count();
     set({ outboxCount: count });
   },
   registerScan: async (ticketIdOrJwt, scannerUserId) => {
@@ -94,7 +95,11 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
       const parts = ticketIdOrJwt.split('.');
       if (parts.length === 3) {
         try {
-          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+          let payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (payloadBase64.length % 4) {
+            payloadBase64 += '=';
+          }
+          const payload = JSON.parse(atob(payloadBase64));
           ticketId = payload.tkt;
 
           // Perform Cryptographic Asymmetric Validation using Web Crypto
@@ -122,7 +127,11 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
             // 3. Verify signature
             const encoder = new TextEncoder();
             const messageBuffer = encoder.encode(parts[0] + '.' + parts[1]);
-            const sigString = atob(parts[2].replace(/-/g, '+').replace(/_/g, '/'));
+            let sigBase64 = parts[2].replace(/-/g, '+').replace(/_/g, '/');
+            while (sigBase64.length % 4) {
+              sigBase64 += '=';
+            }
+            const sigString = atob(sigBase64);
             const sigBuffer = new Uint8Array(sigString.length);
             for (let i = 0; i < sigString.length; i++) {
               sigBuffer[i] = sigString.charCodeAt(i);
@@ -183,16 +192,31 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     return true;
   },
   syncOutbox: async () => {
-    const pendingScans = await db.scans.where('syncStatus').equals('PENDING').toArray();
+    const pendingScans = await db.scans
+      .where('syncStatus')
+      .anyOf(['PENDING', 'FAILED'])
+      .toArray();
     if (pendingScans.length === 0) return;
 
+    const scanIds = pendingScans
+      .map((s) => s.id)
+      .filter((id): id is number => id !== undefined);
+
     // Transition state
-    await db.scans.where('syncStatus').equals('PENDING').modify({ syncStatus: 'SYNCING' });
+    await db.scans.where('id').anyOf(scanIds).modify({ syncStatus: 'SYNCING' });
 
     try {
+      const token = useAuthStore.getState().accessToken;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const response = await fetch(`${API_URL}/credentials/scan/batch`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           scans: pendingScans.map((s) => ({
             ticketId: s.ticketId,
@@ -203,15 +227,35 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
       });
 
       const res = await response.json();
-      if (res.success) {
+      if (res.success && res.data) {
+        const successTicketIds = res.data.successIds || [];
+        const failedTicketIds = res.data.failedIds || [];
+
         // Delete successfully synced records
-        const successTicketIds = pendingScans.map((s) => s.ticketId);
-        await db.scans.where('ticketId').anyOf(successTicketIds).delete();
+        if (successTicketIds.length > 0) {
+          await db.scans.where('ticketId').anyOf(successTicketIds).delete();
+        }
+
+        // Mark failed ones as FAILED so they can be retried
+        if (failedTicketIds.length > 0) {
+          await db.scans.where('ticketId').anyOf(failedTicketIds).modify({ syncStatus: 'FAILED' });
+        }
+
+        // If any remaining scans in this batch were transitioned to SYNCING but not returned in either list, revert them to FAILED
+        const handledIds = new Set([...successTicketIds, ...failedTicketIds]);
+        const unhandledScans = pendingScans.filter((s) => !handledIds.has(s.ticketId));
+        if (unhandledScans.length > 0) {
+          const unhandledDbIds = unhandledScans
+            .map((s) => s.id)
+            .filter((id): id is number => id !== undefined);
+          await db.scans.where('id').anyOf(unhandledDbIds).modify({ syncStatus: 'FAILED' });
+        }
       } else {
-        await db.scans.where('syncStatus').equals('SYNCING').modify({ syncStatus: 'FAILED' });
+        await db.scans.where('id').anyOf(scanIds).modify({ syncStatus: 'FAILED' });
       }
-    } catch {
-      await db.scans.where('syncStatus').equals('SYNCING').modify({ syncStatus: 'FAILED' });
+    } catch (err) {
+      console.error('Failed to sync scans:', err);
+      await db.scans.where('id').anyOf(scanIds).modify({ syncStatus: 'FAILED' });
     } finally {
       await get().updateOutboxCount();
     }

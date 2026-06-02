@@ -286,6 +286,15 @@ Open Chrome or Safari on any device on the same Wi-Fi:
 https://192.168.31.137:3001
 ```
 
+> [!WARNING]
+> **SSL Certificate Error / ServiceWorker Blocked**:
+> If you see `An SSL certificate error occurred when fetching the script` or if the PWA ServiceWorker fails to register on your testing device, it is because the device does not trust the `mkcert` Certificate Authority.
+>
+> **How to resolve**:
+> 1. **Option A (Tunnels - Easiest)**: Run a Cloudflare Tunnel (see below) to test with a real, globally-trusted SSL certificate.
+> 2. **Option B (Trust CA)**: Copy the root CA file `rootCA.pem` from the host machine (run `mkcert -CAROOT` to find the directory) to the mobile device. Install it and **enable full trust** (on iOS, go to Settings -> General -> About -> Certificate Trust Settings and enable the toggle for your root CA).
+> 3. **Option C (Chrome Flags)**: On Chrome (desktop or Android), navigate to `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `https://192.168.31.137:3001,https://192.168.31.137:3000`, enable the flag, and relaunch.
+
 ### Recommended Testing Scenarios
 
 | Scenario | Steps |
@@ -393,3 +402,4 @@ WS_URL="wss://192.168.31.137:3000" k6 run tests/load/socket-mock-client.js
 | Docker containers not starting | Docker Desktop not running | Open Docker Desktop, wait for engine to start |
 | `EADDRINUSE: port 3000 or 3001` | Server already running | `pkill -f "next dev" && pkill -f "nest start"` |
 | Camera not working on scanner page | Browser camera APIs require a secure context | Use `https://localhost:3001` on the host machine or `https://<LAN_IP>:3001` from phones/tablets with a trusted mkcert certificate |
+| ServiceWorker / SSL error on registration | The testing device does not trust your local `mkcert` Root CA | On mobile: transfer and install the `rootCA.pem` file from your `mkcert -CAROOT` folder and enable full trust, OR expose the app via Cloudflare Tunnel. On Mac: run `brew install mkcert && mkcert -install` and regenerate the certs. |

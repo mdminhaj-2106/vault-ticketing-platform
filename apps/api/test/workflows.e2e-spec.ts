@@ -275,23 +275,23 @@ describe('End-to-End Core Workflows (E2E Specs)', () => {
     expect(scanRes.body.data.status).toBe('GRANTED');
     expect(scanRes.body.data.attendeeName).toBe('Buyer User');
 
-    // D. Scan Same Ticket Again (Should raise Conflict and log ScanConflict)
-    await request(app.getHttpServer())
+    // D. Scan Same Ticket Again (Should succeed and increment scan count)
+    const scanRes2 = await request(app.getHttpServer())
       .post(`/tickets/${ticketId}/scan`)
       .set('Authorization', `Bearer ${scannerToken}`)
       .send({
         qrToken: qrSignature,
       })
-      .expect(400);
+      .expect(201);
 
-    const conflicts = await prisma.scanConflict.findMany();
-    expect(conflicts.length).toBe(1);
-    expect(conflicts[0].ticketId).toBe(ticketId);
+    expect(scanRes2.body.success).toBe(true);
+    expect(scanRes2.body.data.status).toBe('GRANTED');
+    expect(scanRes2.body.data.scanCount).toBe(2);
 
     // E. Create another ticket and test Batch Syncing
     const checkoutRes2 = await request(app.getHttpServer())
       .post('/tickets/checkout')
-      .set('x-user-id', buyerId)
+      .set('x-user-id', scannerUserId)
       .send({
         eventId,
         tierId,
@@ -308,7 +308,7 @@ describe('End-to-End Core Workflows (E2E Specs)', () => {
 
     await prisma.credentialToken.create({
       data: {
-        userId: buyerId,
+        userId: scannerUserId,
         ticketId: ticketId2,
         payload: 'dummy_payload',
       },
@@ -324,7 +324,7 @@ describe('End-to-End Core Workflows (E2E Specs)', () => {
             scannedAt: Date.now(),
             scannerUserId,
           },
-          // Scan 1 again to produce conflict
+          // Scan 1 again
           {
             ticketId,
             scannedAt: Date.now(),
@@ -336,7 +336,7 @@ describe('End-to-End Core Workflows (E2E Specs)', () => {
 
     expect(batchRes.body.success).toBe(true);
     expect(batchRes.body.data.successIds).toContain(ticketId2);
-    expect(batchRes.body.data.conflicts.length).toBe(1);
-    expect(batchRes.body.data.conflicts[0].ticketId).toBe(ticketId);
+    expect(batchRes.body.data.successIds).toContain(ticketId);
+    expect(batchRes.body.data.conflicts.length).toBe(0);
   });
 });
