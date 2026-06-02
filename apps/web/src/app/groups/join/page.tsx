@@ -51,7 +51,7 @@ export default function JoinGroupPage() {
       <div style={{ maxWidth: '480px', margin: '48px auto', padding: '0 24px' }}>
         <div className="alert alert-info">
           <AlertCircle className="alert-icon" />
-          <span>You must <Link href="/auth/login" style={{ color: 'hsl(25 68% 38%)', fontWeight: 600 }}>sign in</Link> to join a group.</span>
+          <span>You must <Link href="/auth/login" style={{ color: 'var(--color-primary-hover)', fontWeight: 600 }}>sign in</Link> to join a group.</span>
         </div>
       </div>
     );
@@ -75,8 +75,8 @@ export default function JoinGroupPage() {
         </Link>
 
         <header style={{ marginBottom: '28px' }}>
-          <div style={{ width: 48, height: 48, borderRadius: '12px', background: 'hsl(25 68% 96%)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px' }}>
-            <Users size={22} style={{ color: 'hsl(25 68% 46%)' }} />
+          <div style={{ width: 48, height: 48, borderRadius: '12px', background: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px' }}>
+            <Users size={22} style={{ color: 'var(--color-primary)' }} />
           </div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.6rem, 5vw, 2rem)', fontWeight: 700, color: 'hsl(25 15% 10%)', lineHeight: 1.1, marginBottom: '6px' }}>
             Join Group

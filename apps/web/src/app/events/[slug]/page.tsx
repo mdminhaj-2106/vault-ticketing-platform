@@ -67,7 +67,7 @@ export default function EventDetailPage() {
   if (isLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}>
-        <Loader2 size={32} className="animate-spin" style={{ color: 'hsl(25 68% 46%)' }} />
+        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--color-primary)' }} />
       </div>
     );
   }
@@ -123,11 +123,11 @@ export default function EventDetailPage() {
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.9rem', color: 'hsl(25 8% 40%)' }}>
-            <Calendar size={15} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            <Calendar size={15} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
             {formatDate(event.date)}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.9rem', color: 'hsl(25 8% 40%)' }}>
-            <MapPin size={15} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            <MapPin size={15} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
             {event.venue}
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function EventDetailPage() {
         {/* Ticket Tiers */}
         <section>
           <h2 className="section-title">
-            <Tag size={18} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            <Tag size={18} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
             Ticket Tiers
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -154,8 +154,8 @@ export default function EventDetailPage() {
                     justifyContent: 'space-between',
                     padding: '16px 18px',
                     borderRadius: 'var(--radius-sm)',
-                    border: `2px solid ${isSelected ? 'hsl(25 68% 46%)' : 'rgba(0,0,0,0.08)'}`,
-                    background: isSelected ? 'hsl(25 68% 97%)' : 'hsl(0 0% 100%)',
+                    border: `2px solid ${isSelected ? 'var(--color-primary)' : 'rgba(0,0,0,0.08)'}`,
+                    background: isSelected ? 'var(--color-primary-light)' : 'hsl(0 0% 100%)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'border-color 140ms ease, background 140ms ease',
@@ -172,7 +172,7 @@ export default function EventDetailPage() {
                       {tier.soldCount !== undefined && ` · ${tier.capacity - tier.soldCount} remaining`}
                     </div>
                   </div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: isSelected ? 'hsl(25 68% 42%)' : 'hsl(25 15% 10%)' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: isSelected ? 'var(--color-primary-hover)' : 'var(--color-text-primary)' }}>
                     {tier.price.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })}
                   </div>
                 </button>
@@ -184,7 +184,7 @@ export default function EventDetailPage() {
         {/* Registration Options */}
         <section>
           <h2 className="section-title">
-            <Ticket size={18} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            <Ticket size={18} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
             Register
           </h2>
 
@@ -192,9 +192,9 @@ export default function EventDetailPage() {
             <div className="alert alert-info" style={{ marginBottom: '16px' }}>
               <CheckCircle2 className="alert-icon" />
               <span>
-                <Link href="/auth/login" style={{ color: 'hsl(25 68% 38%)', fontWeight: 600 }}>Sign in</Link>
+                <Link href="/auth/login" style={{ color: 'var(--color-primary-hover)', fontWeight: 600 }}>Sign in</Link>
                 {' '}or{' '}
-                <Link href="/auth/register" style={{ color: 'hsl(25 68% 38%)', fontWeight: 600 }}>register</Link>
+                <Link href="/auth/register" style={{ color: 'var(--color-primary-hover)', fontWeight: 600 }}>register</Link>
                 {' '}to book tickets.
               </span>
             </div>

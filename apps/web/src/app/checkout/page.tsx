@@ -281,7 +281,7 @@ export default function CheckoutPage() {
               marginBottom: '8px',
             }}
           >
-            <CalendarDays size={16} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            <CalendarDays size={16} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
             {activeEventName}
           </div>
           <div
@@ -296,7 +296,7 @@ export default function CheckoutPage() {
             <Tag size={14} style={{ color: 'hsl(25 8% 46%)' }} aria-hidden="true" />
             {activeTierName}
             <span style={{ color: 'rgba(0,0,0,0.2)' }}>·</span>
-            <span style={{ fontWeight: 600, color: 'hsl(25 68% 46%)' }}>
+            <span style={{ fontWeight: 600, color: 'var(--color-primary)' }}>
               {activePrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })} / ticket
             </span>
           </div>

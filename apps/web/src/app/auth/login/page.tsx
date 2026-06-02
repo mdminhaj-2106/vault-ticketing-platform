@@ -41,14 +41,14 @@ export default function LoginPage() {
               width: 48,
               height: 48,
               borderRadius: '12px',
-              background: 'hsl(25 68% 96%)',
+              background: 'var(--color-primary-light)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 16px',
             }}
           >
-            <LogIn size={22} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+            <LogIn size={22} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
           </div>
           <h1
             style={{
@@ -162,7 +162,7 @@ export default function LoginPage() {
           No account?{' '}
           <Link
             href="/auth/register"
-            style={{ color: 'hsl(25 68% 42%)', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--color-primary-hover)', fontWeight: 600, textDecoration: 'none' }}
           >
             Create one
           </Link>

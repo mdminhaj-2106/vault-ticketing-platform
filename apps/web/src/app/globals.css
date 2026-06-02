@@ -24,11 +24,11 @@
   --color-text-tertiary:  hsl(25 6% 62%);   /* Muted warm gray */
 
   /* Brand Colors */
-  --color-primary:        hsl(25 68% 46%);  /* Terracotta */
-  --color-primary-hover:  hsl(25 68% 38%);
-  --color-primary-light:  hsl(25 68% 96%);
-  --color-accent:         hsl(35 62% 40%);  /* Warm ochre */
-  --color-accent-light:   hsl(35 62% 94%);
+  --color-primary:        hsl(22 28% 28%);  /* Roasted Espresso */
+  --color-primary-hover:  hsl(22 28% 20%);
+  --color-primary-light:  hsl(22 20% 96%);
+  --color-accent:         hsl(36 48% 42%);  /* Warm Caramel */
+  --color-accent-light:   hsl(36 48% 94%);
 
   /* Semantic */
   --color-success:        hsl(142 38% 34%);
@@ -41,7 +41,7 @@
   /* Borders */
   --color-border:         rgba(0, 0, 0, 0.07);
   --color-border-strong:  rgba(0, 0, 0, 0.12);
-  --color-border-focus:   hsl(25 68% 46%);
+  --color-border-focus:   hsl(22 28% 28%);
 
   /* Border Radii */
   --radius-xs: 4px;
@@ -186,8 +186,8 @@
   }
 
   .nav-link.active {
-    background: hsl(25 68% 96%);
-    color: hsl(25 68% 38%);
+    background: var(--color-primary-light);
+    color: var(--color-primary-hover);
     font-weight: 600;
   }
 
@@ -198,7 +198,7 @@
     top: 20%;
     height: 60%;
     width: 3px;
-    background: hsl(25 68% 46%);
+    background: var(--color-primary);
     border-radius: 0 2px 2px 0;
   }
 
@@ -301,11 +301,11 @@
 
   .bottom-nav-item:hover,
   .bottom-nav-item.active {
-    color: hsl(25 68% 46%);
+    color: var(--color-primary);
   }
 
   .bottom-nav-item.active .bottom-nav-icon {
-    color: hsl(25 68% 46%);
+    color: var(--color-primary);
   }
 
   .bottom-nav-icon {
@@ -358,7 +358,7 @@
     left: 0;
     right: 0;
     height: 3px;
-    background: hsl(25 68% 46%);
+    background: var(--color-primary);
     border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
 
@@ -393,14 +393,14 @@
   }
 
   .tech-card:hover {
-    border-color: hsl(25 68% 70%);
+    border-color: var(--color-accent);
     box-shadow: 0 2px 10px rgba(0,0,0,0.06);
   }
 
   .tech-card-icon {
     width: 36px;
     height: 36px;
-    color: hsl(25 68% 46%);
+    color: var(--color-primary);
     margin-bottom: 12px;
   }
 
@@ -454,15 +454,15 @@
   }
 
   .btn-primary {
-    background: hsl(25 68% 46%);
-    border-color: hsl(25 68% 46%);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
     color: white;
     box-shadow: 0 1px 3px rgba(0,0,0,0.12);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: hsl(25 68% 38%);
-    border-color: hsl(25 68% 38%);
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
     transform: translateY(-1px);
     box-shadow: 0 3px 10px rgba(0,0,0,0.15);
   }
@@ -526,8 +526,8 @@
   }
 
   .input:focus {
-    border-color: hsl(25 68% 46%);
-    box-shadow: 0 0 0 3px hsl(25 68% 46% / 0.12);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 
   .input:disabled {
@@ -602,9 +602,9 @@
   }
 
   .badge-primary {
-    background: hsl(25 68% 96%);
-    border-color: hsl(25 68% 80%);
-    color: hsl(25 68% 38%);
+    background: var(--color-primary-light);
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-primary-light));
+    color: var(--color-primary-hover);
   }
 
   .badge-online {
@@ -660,9 +660,9 @@
   }
 
   .alert-info {
-    background: hsl(25 68% 96%);
-    border-color: hsl(25 68% 82%);
-    color: hsl(25 68% 34%);
+    background: var(--color-primary-light);
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-primary-light));
+    color: var(--color-primary-hover);
   }
 
   .alert-icon {
@@ -717,7 +717,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: hsl(25 68% 46%);
+    background: var(--color-primary);
     animation: livePulse 1.8s ease-in-out infinite;
   }
 }

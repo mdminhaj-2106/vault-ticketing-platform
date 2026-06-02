@@ -80,7 +80,7 @@ export default function EventsPage() {
       {/* Header */}
       <header className="page-header">
         <h1 className="page-title">
-          <Calendar size={28} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+          <Calendar size={28} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
           Events
         </h1>
         <p className="page-subtitle">Browse and register for upcoming events.</p>
@@ -127,9 +127,9 @@ export default function EventsPage() {
               className="badge"
               style={{
                 cursor: 'pointer',
-                background: showOpen === v ? 'hsl(25 68% 96%)' : 'transparent',
-                borderColor: showOpen === v ? 'hsl(25 68% 80%)' : 'rgba(0,0,0,0.12)',
-                color: showOpen === v ? 'hsl(25 68% 38%)' : 'hsl(25 8% 46%)',
+                background: showOpen === v ? 'var(--color-primary-light)' : 'transparent',
+                borderColor: showOpen === v ? 'color-mix(in srgb, var(--color-primary) 30%, var(--color-primary-light))' : 'rgba(0,0,0,0.12)',
+                color: showOpen === v ? 'var(--color-primary-hover)' : 'hsl(25 8% 46%)',
                 textTransform: 'capitalize',
               }}
             >
@@ -142,7 +142,7 @@ export default function EventsPage() {
       {/* Loading */}
       {isLoading && (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '64px 0' }}>
-          <Loader2 size={28} className="animate-spin" style={{ color: 'hsl(25 68% 46%)' }} aria-label="Loading events" />
+          <Loader2 size={28} className="animate-spin" style={{ color: 'var(--color-primary)' }} aria-label="Loading events" />
         </div>
       )}
 
@@ -238,7 +238,7 @@ export default function EventsPage() {
                         : 'See tiers'
                       }
                     </div>
-                    <ChevronRight size={16} style={{ color: 'hsl(25 68% 56%)' }} aria-hidden="true" />
+                    <ChevronRight size={16} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
                   </div>
                 </article>
               </Link>

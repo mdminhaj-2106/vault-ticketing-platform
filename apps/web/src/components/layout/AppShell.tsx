@@ -121,8 +121,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 style={{ pointerEvents: 'none', cursor: 'default', marginBottom: '2px' }}
                 title={user.name}
               >
-                <User className="nav-link-icon" aria-hidden="true" style={{ color: 'hsl(25 68% 46%)' }} />
-                <span className="nav-link-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'hsl(25 15% 10%)' }}>
+                <User className="nav-link-icon" aria-hidden="true" style={{ color: 'var(--color-primary)' }} />
+                <span className="nav-link-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
                   {user.name.split(' ')[0]}
                 </span>
               </div>

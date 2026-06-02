@@ -128,7 +128,7 @@ export default function Home() {
               <Icon
                 size={22}
                 aria-hidden="true"
-                style={{ color: 'hsl(25 68% 46%)', marginBottom: '12px' }}
+                style={{ color: 'var(--color-primary)', marginBottom: '12px' }}
               />
               <div
                 style={{

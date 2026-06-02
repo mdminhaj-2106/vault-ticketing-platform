@@ -25,7 +25,7 @@ const STAT_CARDS = [
     valueKey: 'totalSales' as const,
     format: (v: number) =>
       v.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }),
-    accentColor: 'hsl(25 68% 46%)',
+    accentColor: 'var(--color-primary)',
   },
   {
     id: 'tickets-sold',
@@ -33,7 +33,7 @@ const STAT_CARDS = [
     Icon: Ticket,
     valueKey: 'ticketsSold' as const,
     format: (v: number) => v.toLocaleString(),
-    accentColor: 'hsl(35 62% 40%)',
+    accentColor: 'var(--color-accent)',
   },
   {
     id: 'capacity-remaining',
@@ -139,7 +139,7 @@ export default function DashboardPage() {
       {/* ── Page Header ────────────────────────────────────────────── */}
       <header className="page-header">
         <h1 className="page-title">
-          <Activity size={28} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+          <Activity size={28} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
           Arena Live Tracker
         </h1>
         <p className="page-subtitle">
@@ -174,7 +174,7 @@ export default function DashboardPage() {
       {/* ── Live Feed ────────────────────────────────────────────── */}
       <section className="card" style={{ padding: '24px', marginBottom: '24px' }}>
         <h2 className="section-title">
-          <Radio size={18} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+          <Radio size={18} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
           <span className="live-dot" style={{ marginLeft: '2px' }} aria-hidden="true" />
           Live Feed Log
         </h2>
@@ -220,7 +220,7 @@ export default function DashboardPage() {
       {/* ── Tickets Registry ──────────────────────────────────────── */}
       <section className="card" style={{ padding: '24px' }}>
         <h2 className="section-title">
-          <Ticket size={18} style={{ color: 'hsl(25 68% 46%)' }} aria-hidden="true" />
+          <Ticket size={18} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
           Tickets Registry
         </h2>
 
