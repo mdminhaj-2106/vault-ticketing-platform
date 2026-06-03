@@ -12,4 +12,5 @@ export const envSchema = Joi.object({
   JWT_SECRET: Joi.string().required(),
   HTTPS_KEY_FILE: Joi.string().optional(),
   HTTPS_CERT_FILE: Joi.string().optional(),
+  DEV_OPS_ENABLED: Joi.string().valid('true', 'false').optional(),
 });

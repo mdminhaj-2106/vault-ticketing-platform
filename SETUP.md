@@ -1,5 +1,7 @@
 # Vault — Setup & Public Staging Guide
 
+> **Learning path:** For day-to-day run, configure, inspect, and quest-based learning, start at **[docs/academy/PLAYBOOK.md](docs/academy/PLAYBOOK.md)** and the in-app **[Academy](https://localhost:3001/academy)** (`/academy`, `/academy/ops`).
+
 This document is the single authoritative reference for getting Vault running end-to-end on a local staging network for **public multi-device testing** — phones, tablets, laptops, and gate scanners on the same Wi-Fi.
 
 ---

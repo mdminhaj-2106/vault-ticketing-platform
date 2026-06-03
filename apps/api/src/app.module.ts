@@ -15,6 +15,10 @@ import { GroupsModule } from './groups/groups.module';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_FILTER } from '@nestjs/core';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
+import { DevOpsModule } from './dev-ops/dev-ops.module';
+import { isDevOpsEnabled } from './dev-ops/dev-ops.enabled';
+
+const devOpsImports = isDevOpsEnabled() ? [DevOpsModule] : [];
 
 @Module({
   imports: [
@@ -39,6 +43,7 @@ import { GlobalExceptionFilter } from './filters/global-exception.filter';
     AuthModule,
     EventsModule,
     GroupsModule,
+    ...devOpsImports,
   ],
   controllers: [AppController],
   providers: [

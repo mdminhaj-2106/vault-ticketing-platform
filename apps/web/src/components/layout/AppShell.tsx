@@ -15,11 +15,13 @@ import {
   ChevronsLeft,
   ChevronsRight,
   User,
+  GraduationCap,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 
 const NAV_ITEMS = [
   { href: '/',          label: 'Home',          Icon: LayoutDashboard },
+  { href: '/academy',   label: 'Academy',       Icon: GraduationCap   },
   { href: '/events',    label: 'Events',        Icon: CalendarDays    },
   { href: '/checkout',  label: 'Buy Tickets',   Icon: Ticket          },
   { href: '/dashboard', label: 'Dashboard',     Icon: Activity        },

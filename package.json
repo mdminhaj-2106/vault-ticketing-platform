@@ -18,6 +18,15 @@
     "test": "turbo run test",
     "test:phase-1": "./scripts/validate-phase-1.sh",
     "test:all": "./scripts/validate-all.sh",
+    "academy:quest-01": "npm run test:e2e --workspace=@vault/api -- -t 'Auth'",
+    "academy:quest-02": "npm run test:e2e --workspace=@vault/api -- -t 'webhook'",
+    "academy:quest-03": "npm run test:e2e --workspace=@vault/api -- -t 'Concurrency'",
+    "academy:quest-04": "npm run test:e2e --workspace=@vault/api -- -t 'webhook'",
+    "academy:quest-05": "npm run test:e2e --workspace=@vault/api -- -t 'Scanning'",
+    "inspect:health": "./scripts/inspect/inspect-health.sh",
+    "inspect:db": "./scripts/inspect/inspect-db.sh",
+    "inspect:redis": "./scripts/inspect/inspect-redis.sh",
+    "inspect:queues": "./scripts/inspect/inspect-queues.sh",
     "clean": "turbo run clean && rm -rf node_modules"
   },
   "devDependencies": {

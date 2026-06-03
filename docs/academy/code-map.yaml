@@ -1,0 +1,101 @@
+# Machine-readable index for Academy UI tours and quest cross-links
+
+quests:
+  Q01:
+    title: Auth and groups
+    doc: docs/academy/quests/Q01-auth-and-groups.md
+    prove: npm run academy:quest-01
+  Q02:
+    title: Purchase to QR
+    doc: docs/academy/quests/Q02-purchase-to-qr.md
+    tour: purchase-pipeline
+    prove: npm run academy:quest-02
+  Q03:
+    title: Double purchase
+    doc: docs/academy/quests/Q03-double-purchase.md
+    tour: concurrency-shield
+    prove: npm run academy:quest-03
+  Q04:
+    title: Webhook idempotency
+    doc: docs/academy/quests/Q04-webhook-idempotency.md
+    tour: webhook-idempotency
+    prove: npm run academy:quest-04
+  Q05:
+    title: QR scan
+    doc: docs/academy/quests/Q05-qr-scan.md
+    tour: offline-qr-verify
+    prove: npm run academy:quest-05
+  Q06:
+    title: Event cache
+    doc: docs/academy/quests/Q06-event-cache.md
+  Q07:
+    title: Admin WebSocket
+    doc: docs/academy/quests/Q07-admin-websocket.md
+  Q08:
+    title: Architecture review
+    doc: docs/academy/quests/Q08-architecture-review.md
+    contract: true
+
+tours:
+  webhook-idempotency:
+    title: Webhook idempotency
+    doc: docs/academy/code-tours/webhook-idempotency.md
+    quest: Q04
+    steps:
+      - file: apps/api/src/payments/payments.controller.ts
+        focus: Raw body and signature header
+      - file: apps/api/src/payments/payments.service.ts
+        line: 17
+        focus: verifySignature before DB
+      - file: apps/api/src/payments/payments.service.ts
+        line: 37
+        focus: WebhookEvent idempotency gate
+      - file: apps/api/src/payments/payments.service.ts
+        line: 55
+        focus: Enqueue confirm-ticket
+      - file: apps/api/src/queues/processors/ticket.processor.ts
+        focus: Worker confirms ticket and credential
+
+  concurrency-shield:
+    title: Concurrency shield
+    doc: docs/academy/code-tours/concurrency-shield.md
+    quest: Q03
+    steps:
+      - file: apps/api/src/checkout/checkout.service.ts
+        focus: Checkout entry and transaction boundary
+      - file: apps/api/src/redis/redis.service.ts
+        focus: Atomic capacity and distributed lock
+      - file: apps/api/prisma/schema.prisma
+        focus: Unique constraints on Ticket
+
+  offline-qr-verify:
+    title: Offline QR verification
+    doc: docs/academy/code-tours/offline-qr-verify.md
+    quest: Q05
+    steps:
+      - file: apps/api/src/queues/processors/ticket.processor.ts
+        focus: RS256 credential generation
+      - file: apps/api/src/config/env.config.ts
+        focus: RSA keys separate from JWT_SECRET
+      - file: apps/web/src/app/scanner/page.tsx
+        focus: Client-side verify and outbox sync
+
+  purchase-pipeline:
+    title: Purchase pipeline
+    doc: docs/academy/code-tours/purchase-pipeline.md
+    quest: Q02
+    steps:
+      - file: apps/web/src/app/checkout/page.tsx
+        focus: Simulated Razorpay webhook trigger
+      - file: apps/api/src/checkout/checkout.controller.ts
+        focus: POST checkout endpoint
+      - file: apps/api/src/checkout/checkout.service.ts
+        focus: Reserve ticket in transaction
+      - file: apps/api/src/payments/payments.service.ts
+        focus: Webhook to queue
+      - file: apps/api/src/arena/arena.gateway.ts
+        focus: ticket.confirmed broadcast
+
+contract:
+  doc: docs/academy/architecture-contract.md
+  questions: 10
