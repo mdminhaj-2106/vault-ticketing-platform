@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import React, { useState, useSyncExternalStore } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ScanLine } from 'lucide-react';
 
 // Safely lazy load camera dependencies preventing SSR build-time compile errors
 const DynamicScanner = dynamic(
@@ -210,13 +210,18 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           📷 Live Gating Scanner
         </h3>
         <p className="text-xs text-text-secondary mt-0.5">
-          Align ticket barcode inside the viewport
+          Point the camera at the ticket QR code
         </p>
       </header>
 
-      <div className="rounded-md overflow-hidden relative aspect-square">
+      <div className="rounded-md overflow-hidden relative" style={{ aspectRatio: '1 / 1' }}>
         <DynamicScanner
           formats={['qr_code']}
+          constraints={{
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          }}
           onScan={(detectedCodes) => {
             if (detectedCodes.length > 0) {
               const code = detectedCodes[0].rawValue;
@@ -226,13 +231,32 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           }}
           onError={handleScannerError}
         />
-        {/* Sleek Overlay Target lines */}
+        {/* Target overlay */}
         <div 
           className="absolute inset-[15%] border-2 border-dashed border-primary/60 rounded-md pointer-events-none"
-          style={{
-            boxShadow: '0 0 0 9999px rgba(43, 37, 32, 0.45)'
-          }} 
+          style={{ boxShadow: '0 0 0 9999px rgba(43, 37, 32, 0.45)' }} 
         />
+        {/* Scanning pulse — lets the user know the decoder is actively running */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '10px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            background: 'rgba(0,0,0,0.55)',
+            backdropFilter: 'blur(4px)',
+            borderRadius: '99px',
+            padding: '4px 12px',
+            pointerEvents: 'none',
+          }}
+        >
+          <ScanLine size={12} style={{ color: 'hsl(142 60% 60%)' }} />
+          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#fff', letterSpacing: '0.04em' }}>Scanning…</span>
+          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'hsl(142 60% 55%)', animation: 'livePulse 1.2s ease-in-out infinite', display: 'inline-block' }} />
+        </div>
       </div>
       <ManualCredentialForm onScan={onScan} />
     </div>
