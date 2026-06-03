@@ -66,16 +66,13 @@ export default function QRScanner({ onScan }: QRScannerProps) {
         // Dynamic import keeps the WASM worker out of the SSR bundle
         const { default: QrScanner } = await import('qr-scanner');
 
-        // Point the library to our public copy of the worker
-        QrScanner.WORKER_PATH = '/qr-scanner-worker.min.js';
-
         const scanner = new QrScanner(
           videoRef.current!,
           (result: { data: string }) => {
             if (!destroyed) {
               console.log('✅ qr-scanner decoded:', result.data);
               onScan(result.data);
-              // Pause for 2.5 s so the same code isn't fired repeatedly
+              // Pause for 2.5 s so the same code isn’t fired repeatedly
               scanner.pause();
               setTimeout(() => {
                 if (!destroyed) scanner.start().catch(() => {});
@@ -83,13 +80,11 @@ export default function QRScanner({ onScan }: QRScannerProps) {
             }
           },
           {
-            preferredCamera: 'environment',   // back camera
-            highlightScanRegion: true,         // built-in scan box
-            highlightCodeOutline: true,        // outlines detected code
-            maxScansPerSecond: 15,             // battery-friendly
-            onDecodeError: () => {
-              // suppress per-frame "not found" noise in console
-            },
+            preferredCamera: 'environment',
+            highlightScanRegion: false,   // full-frame scan — no region restriction
+            highlightCodeOutline: true,   // flashes outline when code is found
+            maxScansPerSecond: 15,
+            onDecodeError: () => {},
           },
         );
 
