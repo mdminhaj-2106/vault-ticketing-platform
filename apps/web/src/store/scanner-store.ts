@@ -49,17 +49,31 @@ class ScannerDatabase extends Dexie {
 
 export const db = new ScannerDatabase();
 
+export interface ScanProfile {
+  ticketId: string;
+  referenceCode: string;
+  status: string;
+  attendee: { name: string; email: string };
+  event: { name: string; venue: string; date: string };
+  tier: { name: string; price: number };
+  group: { name: string } | null;
+  scanCount: number;
+  lastScannedAt: string | null;
+}
+
 interface ScannerState {
   isOffline: boolean;
   publicKeyPEM: string | null;
   outboxCount: number;
-  lastScanStatus: 'SUCCESS' | 'WARNING' | 'CONFLICT' | null;
+  lastScanStatus: 'SUCCESS' | 'WARNING' | 'CONFLICT' | 'ERROR' | null;
   lastScanMessage: string | null;
+  lastScanResult: ScanProfile | null;
   setNetworkState: (isOffline: boolean) => void;
   fetchPublicKey: () => Promise<void>;
   updateOutboxCount: () => Promise<void>;
   registerScan: (ticketIdOrJwt: string, scannerUserId: string) => Promise<boolean>;
   syncOutbox: () => Promise<void>;
+  clearScanResult: () => void;
 }
 
 export const useScannerStore = create<ScannerState>((set, get) => ({
@@ -68,6 +82,8 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   outboxCount: 0,
   lastScanStatus: null,
   lastScanMessage: null,
+  lastScanResult: null,
+  clearScanResult: () => set({ lastScanStatus: null, lastScanMessage: null, lastScanResult: null }),
   setNetworkState: (isOffline) => set({ isOffline }),
   fetchPublicKey: async () => {
     try {
@@ -181,10 +197,29 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     });
     await get().updateOutboxCount();
 
+    // Immediately fetch participant profile for the scan card
+    const token = useAuthStore.getState().accessToken;
     set({
       lastScanStatus: 'SUCCESS',
-      lastScanMessage: `✅ Ticket ${ticketId.slice(0, 8)} Scanned & Buffered Locally!`,
+      lastScanMessage: `✅ Scanned successfully`,
+      lastScanResult: null,
     });
+
+    if (token) {
+      try {
+        const profileRes = await fetch(`${API_URL}/credentials/scan/${ticketId}`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (profileRes.ok) {
+          const profileJson = await profileRes.json() as { success: boolean; data: ScanProfile };
+          if (profileJson.success) {
+            set({ lastScanResult: profileJson.data });
+          }
+        }
+      } catch (err) {
+        console.warn('Could not fetch scan profile:', err);
+      }
+    }
 
     if (!get().isOffline) {
       void get().syncOutbox();

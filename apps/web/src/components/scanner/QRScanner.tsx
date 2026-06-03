@@ -216,6 +216,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
 
       <div className="rounded-md overflow-hidden relative aspect-square">
         <DynamicScanner
+          formats={['qr_code']}
           onScan={(detectedCodes) => {
             if (detectedCodes.length > 0) {
               const code = detectedCodes[0].rawValue;

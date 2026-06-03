@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
-import { Controller, Post, Body, Req, UseGuards, Get } from '@nestjs/common';
+import { Controller, Post, Get, Param, Body, Req, UseGuards } from '@nestjs/common';
 import { CheckoutService } from './checkout.service';
 import { BatchScanDto } from './dto/batch-scan.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -38,6 +38,18 @@ export class CredentialsController {
       data,
       timestamp: new Date().toISOString(),
       requestId: req.headers['x-request-id'] || 'req_123',
+    };
+  }
+
+  @Get('scan/:ticketId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SCANNER, Role.ADMIN)
+  async getScanProfile(@Param('ticketId') ticketId: string) {
+    const data = await this.checkoutService.getScanProfile(ticketId);
+    return {
+      success: true,
+      data,
+      timestamp: new Date().toISOString(),
     };
   }
 }

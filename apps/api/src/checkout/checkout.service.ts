@@ -340,4 +340,43 @@ export class CheckoutService {
       },
     });
   }
+
+  async getScanProfile(ticketId: string) {
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { id: ticketId },
+      include: {
+        user: true,
+        event: true,
+        tier: true,
+        credentialToken: true,
+        group: true,
+      },
+    });
+
+    if (!ticket) {
+      throw new BadRequestException('TICKET_NOT_FOUND');
+    }
+
+    return {
+      ticketId: ticket.id,
+      referenceCode: ticket.referenceCode,
+      status: ticket.status,
+      attendee: {
+        name: ticket.user.name,
+        email: ticket.user.email,
+      },
+      event: {
+        name: ticket.event.name,
+        venue: ticket.event.venue,
+        date: ticket.event.date,
+      },
+      tier: {
+        name: ticket.tier.name,
+        price: ticket.tier.price,
+      },
+      group: ticket.group ? { name: ticket.group.name } : null,
+      scanCount: ticket.credentialToken?.scanCount ?? 0,
+      lastScannedAt: ticket.credentialToken?.lastScannedAt ?? null,
+    };
+  }
 }
