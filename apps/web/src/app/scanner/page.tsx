@@ -63,6 +63,7 @@ export default function ScannerPage() {
     lastScanStatus,
     lastScanMessage,
     lastScanResult,
+    scanProfileFailed,
     setNetworkState,
     registerScan,
     updateOutboxCount,
@@ -363,11 +364,21 @@ export default function ScannerPage() {
               </div>
             )}
 
-            {/* Loading skeleton if scan succeeded but profile not yet fetched */}
-            {isGranted && !lastScanResult && (
+            {/* Loading: scan succeeded, profile not yet fetched and not failed */}
+            {isGranted && !lastScanResult && !scanProfileFailed && (
               <div style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '10px', color: 'hsl(25 8% 55%)', fontSize: '0.88rem' }}>
                 <RefreshCw size={15} className="animate-spin" />
                 Loading participant details…
+              </div>
+            )}
+
+            {/* Fallback: profile fetch failed or timed out */}
+            {isGranted && !lastScanResult && scanProfileFailed && (
+              <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ fontSize: '0.85rem', color: 'hsl(38 80% 35%)', background: 'hsl(38 90% 95%)', borderRadius: '8px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '1rem' }}>⚠️</span>
+                  Ticket scanned & queued. Could not load participant details — check your connection.
+                </div>
               </div>
             )}
 

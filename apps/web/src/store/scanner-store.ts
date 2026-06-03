@@ -68,6 +68,7 @@ interface ScannerState {
   lastScanStatus: 'SUCCESS' | 'WARNING' | 'CONFLICT' | 'ERROR' | null;
   lastScanMessage: string | null;
   lastScanResult: ScanProfile | null;
+  scanProfileFailed: boolean;
   setNetworkState: (isOffline: boolean) => void;
   fetchPublicKey: () => Promise<void>;
   updateOutboxCount: () => Promise<void>;
@@ -83,7 +84,8 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   lastScanStatus: null,
   lastScanMessage: null,
   lastScanResult: null,
-  clearScanResult: () => set({ lastScanStatus: null, lastScanMessage: null, lastScanResult: null }),
+  scanProfileFailed: false,
+  clearScanResult: () => set({ lastScanStatus: null, lastScanMessage: null, lastScanResult: null, scanProfileFailed: false }),
   setNetworkState: (isOffline) => set({ isOffline }),
   fetchPublicKey: async () => {
     try {
@@ -203,22 +205,35 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
       lastScanStatus: 'SUCCESS',
       lastScanMessage: `✅ Scanned successfully`,
       lastScanResult: null,
+      scanProfileFailed: false,
     });
 
     if (token) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000); // 6s hard timeout
       try {
         const profileRes = await fetch(`${API_URL}/credentials/scan/${ticketId}`, {
           headers: { 'Authorization': `Bearer ${token}` },
+          signal: controller.signal,
         });
+        clearTimeout(timeout);
         if (profileRes.ok) {
           const profileJson = await profileRes.json() as { success: boolean; data: ScanProfile };
           if (profileJson.success) {
             set({ lastScanResult: profileJson.data });
+          } else {
+            set({ scanProfileFailed: true });
           }
+        } else {
+          set({ scanProfileFailed: true });
         }
       } catch (err) {
+        clearTimeout(timeout);
         console.warn('Could not fetch scan profile:', err);
+        set({ scanProfileFailed: true });
       }
+    } else {
+      set({ scanProfileFailed: true });
     }
 
     if (!get().isOffline) {

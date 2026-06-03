@@ -142,8 +142,8 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           }
 
           const now = Date.now();
-          // Decode at ~15 fps — enough for reliable scanning without draining battery
-          if (now - lastScanRef.current < 66) {
+          // Decode at ~30 fps — fast enough for snappy scanning
+          if (now - lastScanRef.current < 33) {
             rafRef.current = requestAnimationFrame(tick);
             return;
           }
@@ -155,8 +155,12 @@ export default function QRScanner({ onScan }: QRScannerProps) {
             return;
           }
 
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
+          // Scale down to max 400px — jsQR decodes reliably at this size
+          // but processes 20x fewer pixels than 1920x1080 → much faster on mobile
+          const MAX = 400;
+          const scale = Math.min(1, MAX / Math.max(video.videoWidth, video.videoHeight));
+          canvas.width = Math.floor(video.videoWidth * scale);
+          canvas.height = Math.floor(video.videoHeight * scale);
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -167,7 +171,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           if (result) {
             console.log('📷 jsQR decoded:', result.data);
             onScan(result.data);
-            // Throttle so a single QR doesn't fire repeatedly
+            // Throttle so a single QR doesn’t fire repeatedly
             lastScanRef.current = now + 2500;
           }
 
