@@ -12,20 +12,29 @@ All files are structured inside the `.antigravity/` folder in your workspace roo
 
 ```text
 .antigravity/
-├── README.md                  # This documentation hub
-├── ANTIGRAVITY-template.md     # Template for creating project rules (ANTIGRAVITY.md)
-├── commands/                  # Structural workflows for agent execution
-│   ├── prime.md               # Quick loading of codebase understanding
-│   ├── create-rules.md        # Codebase analysis to generate ANTIGRAVITY.md
-│   ├── create-prd.md          # Multi-dimensional Product Requirements Document writer
-│   ├── plan-feature.md        # Feature planning to compile an implementation_plan artifact
-│   ├── execute.md             # Performing changes from plan using chunked-replace tools
-│   └── commit.md              # conventional staging and atomic commits
-└── skills/                    # Specialized technical skill instructions
-    ├── agent-browser/
-    │   └── SKILL.md           # Visual browser automation (agent-browser CLI & read_url_content)
-    └── e2e-test/
-        └── SKILL.md           # E2E orchestration with parallel subagents & reports
+├── README.md                   # This documentation hub
+├── ANTIGRAVITY-template.md      # Template for creating project rules (ANTIGRAVITY.md)
+├── commands/                   # Structural workflows for agent execution
+│   ├── init-workspace.md       # ⭐ Scaffold the full AI workflow into any project (this!)
+│   ├── prime.md                # Quick loading of codebase understanding
+│   ├── create-rules.md         # Codebase analysis to generate ANTIGRAVITY.md
+│   ├── create-prd.md           # Multi-dimensional Product Requirements Document writer
+│   ├── plan-feature.md         # Feature planning to compile an implementation_plan artifact
+│   ├── execute.md              # Performing changes from plan using chunked-replace tools
+│   └── commit.md               # Conventional staging and atomic commits
+├── skills/                     # Specialized technical skill instructions
+│   ├── agent-browser/
+│   │   └── SKILL.md            # Visual browser automation (agent-browser CLI & read_url_content)
+│   └── e2e-test/
+│       └── SKILL.md            # E2E orchestration with parallel subagents & reports
+├── templates/                  # Starter blueprints for project files
+│   ├── PRD-template.md         # Product Requirements Document starter
+│   └── reference/              # Reference spec templates
+│       ├── api-template.md
+│       ├── architecture-template.md
+│       ├── database-template.md
+│       └── testing-template.md
+└── plans/                      # Implementation plan artifacts (auto-created by plan-feature.md)
 ```
 
 ---
@@ -56,7 +65,20 @@ You can tell Antigravity to run any of these commands by referencing them in you
 3. It will run the tools (subagents, shell processes, or code replacements) exactly as instructed.
 
 ### Try these requests:
-- *"Hey, prime yourself with our project context using the skill in `.antigravity/commands/prime.md`."*
-- *"Analyze our codebase and generate custom rules using `.antigravity/commands/create-rules.md`."*
-- *"I want you to plan a new ticket. Use `.antigravity/commands/plan-feature.md` to build an implementation plan for [Feature Name]."*
-- *"Run a full End-to-End visual test of our ticketing system following `.antigravity/skills/e2e-test/SKILL.md`."*
+- *"**Bootstrap a new project** — Initialize a new project at `~/projects/myapp` using `.antigravity/commands/init-workspace.md`."*
+- *"**Prime yourself** with our project context using `.antigravity/commands/prime.md`."*
+- *"**Analyze our codebase** and generate custom rules using `.antigravity/commands/create-rules.md`."*
+- *"**Write a PRD** for our new feature using `.antigravity/commands/create-prd.md`."*
+- *"**Plan a new feature** — Use `.antigravity/commands/plan-feature.md` to build an implementation plan for [Feature Name]."*
+- *"**Execute the plan** at `.antigravity/plans/my-feature.md` using `.antigravity/commands/execute.md`."*
+- *"**Commit the changes** using `.antigravity/commands/commit.md`."*
+- *"**Run a full E2E test** following `.antigravity/skills/e2e-test/SKILL.md`."*
+
+### Recommended Daily Workflow:
+```
+New Session   →  prime.md          (load context)
+New Feature   →  plan-feature.md   (create plan artifact)
+Implement     →  execute.md        (precise code changes)
+Ship          →  commit.md         (semantic git commit)
+New Project   →  init-workspace.md (bootstrap anywhere!)
+```
